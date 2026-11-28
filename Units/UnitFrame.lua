@@ -169,12 +169,12 @@ local function SecureSetup(self)
 	local unit = not self.headerChild and self.partyid or nil
 	self:RegisterForClicks("AnyUp")
 	self:RegisterForDrag("LeftButton")
-	XPerl_SecureUnitButton_OnLoad(self, unit, nil, nil, XPerl_ShowGenericMenu)
+	XPerl_SecureUnitButton_OnLoad(self, unit)
 	local nf = self.nameFrame
 	if (nf) then
 		nf:RegisterForClicks("AnyUp")
 		nf:RegisterForDrag("LeftButton")
-		XPerl_SecureUnitButton_OnLoad(nf, unit, nil, nil, XPerl_ShowGenericMenu)
+		XPerl_SecureUnitButton_OnLoad(nf, unit)
 	end
 end
 

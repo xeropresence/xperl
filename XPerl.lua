@@ -1708,83 +1708,16 @@ local function RegisterClickCastFrame(self)
 	ClickCastFrames[self] = true
 end
 
--- unitmenuOnPostClick
-local function unitmenuOnPostClick(self)
-	if (UIDROPDOWNMENU_OPEN_MENU == self.dropdownMenu and DropDownList1:IsShown())   then
-		local parent = self
-		if (self:GetParent() and self:GetParent().nameFrame == self) then
-			parent = self:GetParent()
-		end
-
-		local point, relativePoint
-		if (parent:GetTop() * parent:GetEffectiveScale() > UIParent:GetHeight() * UIParent:GetEffectiveScale() / 2) then
-			point, relativePoint = "TOPLEFT", "BOTTOMLEFT"
-		else
-			point, relativePoint = "BOTTOMLEFT", "TOPLEFT"
-		end
-
-		DropDownList1:ClearAllPoints()
-		DropDownList1:SetPoint(point, parent, relativePoint, 0, 0)
-	end
-end
-
--- XPerl_SecureUnitButton_OnLoad
-function XPerl_SecureUnitButton_OnLoad(self, unit, menufunc, m1, m2, toggledisabled)
+-- XPerl_SecureUnitButton_OnLoad: left click targets the unit, right click opens Blizzard's unit menu
+-- (the secure "togglemenu" action)
+function XPerl_SecureUnitButton_OnLoad(self, unit)
 	self:SetAttribute("*type1", "target")
-	if (toggledisabled) then
-		self:SetAttribute("type2", "menu")
-	else
-	    self:SetAttribute("type2", "togglemenu")
-	end
-	
+	self:SetAttribute("type2", "togglemenu")
 	if (unit) then
 		self:SetAttribute("unit", unit)
 	end
 
-	self.menu = menufunc
-	self.dropdownMenu = m1
-	self:SetAttribute("_menu", m2)
-	self:SetScript("PostClick", unitmenuOnPostClick)
-
 	RegisterClickCastFrame(self)
-end
-
-------------------------------------------------------------------------------
--- Generic menus
-
--- XPerl_ShowGenericMenu
--- self, unit, button are passed from secure template handler (SecureTemplates.lua, line 288 in SecureActionButton_OnClick)
-function XPerl_ShowGenericMenu(self, unit, button, actionType)
-	if (not unit) then
-		unit = SecureButton_GetUnit(self)
-	end
-
-	if (unit) then
-		local menu
-		local name
-
-		-- Comparisons of compound tokens (targettarget...) can be secret on restricted maps; such a unit isn't
-		-- treated as the player or pet then
-		local isPlayer, isPet = UnitIsUnit(unit, "player"), UnitIsUnit(unit, "pet")
-		if (not issecretvalue(isPlayer) and isPlayer) then
-			menu = "SELF"
-		elseif (not issecretvalue(isPet) and isPet) then
-			menu = "PET"
-		elseif ( UnitIsPlayer(unit) ) then
-			if ( UnitInRaid(unit) ) then
-				menu = "RAID_PLAYER"		-- "RAID" ?
-			elseif ( UnitInParty(unit) ) then
-				menu = "PARTY"
-			else
-				menu = "PLAYER"
-			end
-		else
-			menu = "RAID_TARGET_ICON"
-			name = RAID_TARGET_ICON
-		end
-
-		UnitPopup_OpenMenu(menu, {unit = unit, name = name})
-	end
 end
 
 ------------------------------------------------------------------------------
