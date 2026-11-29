@@ -127,8 +127,8 @@ function Raid.ShowsParty()
 end
 
 -- Raid.HidesParty(): whether the party frames make way for the raid frames while you are in a party (not a
--- raid): raid.inParty with raid.hideParty. Independent of your group, as the party header's visibility
--- driver (Units/Party.lua) holds it for the party you may join in combat.
+-- raid): raid.inParty with raid.hideParty. Independent of your group: the party header stays shown while you
+-- are solo, for a party formed in combat (Units/Party.lua).
 function Raid.HidesParty()
 	return (rconf and rconf.enable and rconf.inParty and rconf.hideParty and not HiddenInBG()) and true or false
 end

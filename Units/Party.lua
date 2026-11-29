@@ -120,32 +120,26 @@ function A:OnEvent(event)
 	self:UpdateVisibility()
 end
 
--- VisibilityConditions(): the header's visibility driver. It shows the header in a party, and in raids with
--- party.inRaid (or party.smallRaid while everybody is in group 1); not while the raid frames list the party
--- with raid.hideParty (Units/Raid.lua), nor during pet battles. A driver, unlike Show, works in combat: a
--- party joined mid-fight is listed at once. Settings, the battleground and the raid's groups change out of
--- combat, or wait for it to end (UpdateVisibility).
-local function VisibilityConditions()
-	local raid = pconf.inRaid or (pconf.smallRaid and XPerl_Party_SingleGroup())
-	local party = not ns.Raid.HidesParty()
-	return format("[petbattle] hide; [group:raid] %s; [group:party] %s; hide", raid and "show" or "hide", party and "show" or "hide")
-end
-
--- UpdateVisibility: the header follows VisibilityConditions while the party type is on; everything hides
--- during pet battles
+-- UpdateVisibility: the header shows while the party type is on: in a raid with party.inRaid (or party.smallRaid
+-- while everybody is in group 1), otherwise unless the raid frames list the party (raid.hideParty, Units/Raid.lua).
+-- Solo it stays shown and lists nobody, so a party formed in combat, when the header can't be shown, is listed
+-- by the header itself. The macro conditions of a visibility driver can't do it: [group] keeps its value from
+-- before combat. Joining or leaving a raid in combat waits for combat to end. Everything hides during pet battles.
 function A:UpdateVisibility()
 	if (InCombatLockdown()) then
 		XPerl_ProtectedCall(self.updateVisibility)
 		return
 	end
-	local header = XPerl_Party_SecureHeader
 	local active = self.active and pconf
-	if (active) then
-		RegisterAttributeDriver(header, "state-visibility", VisibilityConditions())
+	local show
+	if (not active) then
+		show = false
+	elseif (IsInRaid()) then
+		show = pconf.inRaid or (pconf.smallRaid and XPerl_Party_SingleGroup())
 	else
-		UnregisterAttributeDriver(header, "state-visibility")
-		header:Hide()
+		show = not ns.Raid.HidesParty()
 	end
+	XPerl_Party_SecureHeader:SetShown(show and true or false)
 	self:SetShown((active and not self.petBattle) and true or false)
 end
 
