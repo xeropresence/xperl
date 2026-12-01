@@ -4,9 +4,10 @@
 --
 -- Aggro warning (once part of the Raid Helper): "- AGGRO -" in the middle of the screen while a mob is
 -- attacking you, "- PET AGGRO -" below it while one is attacking your pet. Only in a group: alone you know
--- who is being hit. Red while it lasts, then it fades out in green. player.aggroWarning.enable is a player
--- frame setting. Edit Mode places the warning (XPerl_AggroWarning) as a third "player"
--- frame whose default stays in the middle of the screen in every layout.
+-- who is being hit. Red while it lasts, then it fades out in green. player.aggroWarning (enable, scale) are
+-- player frame settings. Edit Mode places the warning (XPerl_AggroWarning) as a third "player" frame whose
+-- default stays in the middle of the screen in every layout; its dialog has only its own settings, not the
+-- player frame's.
 --
 -- 12.x secret values: on restricted maps it is secret whom a group member's target is targeting, so the old
 -- scan of the group's targets can't find the mobs on you. UnitThreatSituation for a single unit is not
@@ -164,10 +165,13 @@ local function Apply()
 			default = {point = "CENTER", x = 0, y = 0},
 			index = 3,
 			fixed = true,
+			dialog = "aggroWarning",
 			preview = Preview,
 		})
 	end
 	local enabled = Enabled() and true or false
+	local setting = conf.player.aggroWarning
+	warning:SetScale(tonumber(setting and setting.scale) or 1)		-- settings from before it have none
 	SetEvents(enabled)
 	XPerl_EditMode_SetEnabled(warning, enabled)
 	Preview(XPerlLocked == 0 or XPerl_EditMode_IsEditing())

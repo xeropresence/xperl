@@ -190,9 +190,10 @@ function Builder:Percent(path, label, minPercent, maxPercent, step, generic, fal
 		minValue = minPercent, maxValue = maxPercent, valueStep = step or 1}, path, get, set, fallback)
 end
 
--- Frame scales; their maximum follows XPerlDB.maximumScale (RefreshLimits, MaxScalePercent)
-function Builder:Scale(label, minPercent, generic)
-	local setting = self:Percent("scale", label, minPercent or 50, 150, 1, generic, 1)
+-- Frame scales; their maximum follows XPerlDB.maximumScale (RefreshLimits, MaxScalePercent). path: where it isn't
+-- the section's "scale"
+function Builder:Scale(label, minPercent, generic, path)
+	local setting = self:Percent(path or "scale", label, minPercent or 50, 150, 1, generic, 1)
 	setting.scale = true
 	tinsert(scaleSettings, setting)
 	return setting
@@ -332,6 +333,14 @@ function specs.player(s)
 	s:Group("XPERL_EDITMODE_GROUP_WARNING")
 	s:Check("fullScreen.enable", "XPERL_CONF_PARTY_FULLSCREEN")
 	s:Check("aggroWarning.enable", "XPERL_CONF_PLAYER_AGGROWARNING")
+end
+
+-- The aggro warning (Units/AggroWarning.lua), placed as a player frame but with a dialog of its own: its switch
+-- and size, player settings
+function specs.aggroWarning(s)
+	s:Section("player")
+	s:Check("aggroWarning.enable", "XPERL_CONF_PLAYER_AGGROWARNING")
+	s:Scale("XPERL_EDITMODE_SCALE", nil, true, "aggroWarning.scale")
 end
 
 function specs.pet(s)
@@ -837,8 +846,8 @@ end
 
 ns.EditModeSettings = {}
 
--- Settings list of a frame key's dialog (shared by all frames of that key), of "global" for the Settings panel's
--- main page, or nil
+-- Settings list of a frame key's dialog (shared by all frames of that key), of another dialog a frame registers
+-- with (info.dialog), of "global" for the Settings panel's main page, or nil
 function ns.EditModeSettings.Get(frameKey)
 	if (built[frameKey] == nil) then
 		local spec = specs[frameKey]

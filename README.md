@@ -107,8 +107,9 @@ One download covers both clients; each client loads its own TOC.
   both. The outline's colour adds to the aggro and target colours. `/xperl debuffs`
   previews it on every frame.
 - **Aggro warning:** in a group, "- AGGRO -" shows in the middle of the screen while a mob
-  is attacking you, and "- PET AGGRO -" while one is attacking your pet. Move it in Edit
-  Mode ("X-Perl Aggro Warning"); switch it off with Options → Helpers → "Aggro Warning".
+  is attacking you, and "- PET AGGRO -" while one is attacking your pet. Move and resize it
+  in Edit Mode ("X-Perl Aggro Warning"); switch it off in its Edit Mode dialog or with
+  Options → Helpers → "Aggro Warning".
 - Player buff row with weapon enchants first; right-click a buff to cancel it.
 
 ### Range finder

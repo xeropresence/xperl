@@ -2294,6 +2294,7 @@ local function XPerl_Player_ConfigDefault(default)
 
 		aggroWarning = {
 			enable		= 1,
+			scale		= 1,
 		},
 
 		healerMode = {

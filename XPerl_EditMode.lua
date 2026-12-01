@@ -633,8 +633,9 @@ end)
 -- Registration
 ------------------------------------------------------------------------------
 
+-- The frame's dialog: its info.dialog settings list, else its frame key's
 local function AddSettings(frame, reg)
-	local settings = ns.EditModeSettings.Get(reg.frameKey)
+	local settings = ns.EditModeSettings.Get(reg.info.dialog or reg.frameKey)
 	if (settings) then
 		LEM:AddFrameSettings(frame, settings)
 	end
@@ -652,7 +653,8 @@ end
 -- XPerl_EditMode_Register(frame, frameKey, info)
 -- info: label, default (position), index (several frames of one key), preview(on) (shows placeholders),
 -- leader (a frame registered before, which this one follows while linked), fixed (the default doesn't move
--- with the Blizzard frame its key follows between layouts)
+-- with the Blizzard frame its key follows between layouts), dialog (the settings list of its Edit Mode dialog,
+-- where it isn't the frame key's)
 function XPerl_EditMode_Register(frame, frameKey, info)
 	assert(type(frame) == "table" and frame.GetName and frame:GetName(), "XPerl_EditMode_Register: frame must be a named frame")
 	assert(frameKeySet[frameKey], "XPerl_EditMode_Register: unknown frame key")
