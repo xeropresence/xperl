@@ -116,7 +116,7 @@ read_globals = {
 	"ARCANE_CHARGES", "BuffFrame", "CHAT_MSG_AFK", "CHI_POWER", "CLOSE",
 	"ChatFontNormal", "ComboFrame", "DebuffFrame", "FACTION_BAR_COLORS", "FAILED",
 	"GRAY_FONT_COLOR", "HOLY_POWER", "Minimap", "PET_TYPE_SUFFIX", "PartyFrame", "PetFrame", "PlayerBottomManagedFrameContainer",
-	"PlayerCastingBarFrame", "PlayerFrame", "POWER_TYPE_ESSENCE",
+	"PlayerCastingBarFrame", "PlayerFrame", "PlayerFrameAlternatePowerBarArea", "POWER_TYPE_ESSENCE",
 	"PowerBarColor", "RAID_CLASS_COLORS", "READY_CHECK_NOT_READY_TEXTURE",
 	"READY_CHECK_READY_TEXTURE", "READY_CHECK_WAITING_TEXTURE", "SOUL_SHARDS_POWER", "SPELL_FAILED_INTERRUPTED",
 	"UIDROPDOWNMENU_MENU_VALUE", "UISpecialFrames",

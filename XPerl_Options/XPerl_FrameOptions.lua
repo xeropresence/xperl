@@ -2598,6 +2598,10 @@ function XPerl_DefaultBarColours()
 		rage		= {r = 1, g = 0, b = 0},
 		focus		= {r = 1, g = 0.5, b = 0.25},
 		runic_power	= {r = 0, g = 0.82, b = 1},
+		lunar_power	= {r = 0.3, g = 0.52, b = 0.9},
+		maelstrom	= {r = 0, g = 0.5, b = 1},
+		insanity	= {r = 0.4, g = 0, b = 0.8},
+		fury		= {r = 0.788, g = 0.259, b = 0.992},
 	}
 end
 

@@ -1280,6 +1280,8 @@ function XPerl_GetDisplayedPowerType(unitID) -- copied from CompactUnitFrame.lua
 end
 
 -- XPerl_SetManaBarType
+-- The power types without a colour setting (vehicles' and bosses' odd ones) take the game's colour, so the bar
+-- never keeps the previous unit's or power's colour
 local ManaColours = {
 	[Enum.PowerType.Mana] = "mana",
 	[Enum.PowerType.Rage] = "rage",
@@ -1287,6 +1289,10 @@ local ManaColours = {
 	[Enum.PowerType.Energy] = "energy",
 	[Enum.PowerType.Runes] = "runes",
 	[Enum.PowerType.RunicPower] = "runic_power",
+	[Enum.PowerType.LunarPower] = "lunar_power",
+	[Enum.PowerType.Maelstrom] = "maelstrom",
+	[Enum.PowerType.Insanity] = "insanity",
+	[Enum.PowerType.Fury] = "fury",
 	[Enum.PowerType.Alternate] = "energy", -- used by some bosses, show it as energy bar
 }
 function XPerl_SetManaBarType(self)
@@ -1296,7 +1302,7 @@ function XPerl_SetManaBarType(self)
 		if (unit) then
 			local p = XPerl_GetDisplayedPowerType(unit)
 			if (p) then
-				local c = conf.colour.bar[ManaColours[p]]
+				local c = conf.colour.bar[ManaColours[p]] or PowerBarColor[p]
 				if (c) then
 					m:SetStatusBarColor(c.r, c.g, c.b, 1)
 					m.bg:SetVertexColor(c.r, c.g, c.b, 0.25)

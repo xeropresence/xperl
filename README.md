@@ -39,10 +39,11 @@ One download covers both clients; each client loads its own TOC.
   cast can't be interrupted.
 - **Class resources** (Retail) under the player frame, with Options → Player → Class
   Resources → "Show special bar": X-Perl's death knight runes (coloured for your
-  specialization), or the game's own Soul Shards, Holy Power, Chi, Arcane Charges or
-  Essence bar, in the specializations that use them. Death knights can tick "Blizzard
-  Runes" for the game's rune bar instead. Untick "Docked with Player" to place the bar in
-  Edit Mode. The same box can move the game's totem frame under the player frame.
+  specialization), or the game's own Soul Shards, Holy Power, Chi, Arcane Charges,
+  Essence or Devourer Soul Fragments bar, in the specializations that use them. Death
+  knights can tick "Blizzard Runes" for the game's rune bar instead. Untick "Docked with
+  Player" to place the bar in Edit Mode. The same box can move the game's totem frame
+  under the player frame.
 - **Heal prediction:** your incoming heals, other players' incoming heals, absorb
   shields and heal absorbs, in and out of combat. A glow marks absorbs that don't fit on
   the bar.

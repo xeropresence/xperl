@@ -22,7 +22,9 @@ local percD = "%.0f"..PERCENT_SYMBOL
 
 -- Blizzard's class resource bar per class (Retail), shown as the special bar, and its name as the undocked bar's
 -- Edit Mode label (death knights: XPERL_LOC_RUNES). Death knights get X-Perl's own runes unless
--- conf.player.blizzardRunes picks Blizzard's RuneFrame; combo points show on the target frame.
+-- conf.player.blizzardRunes picks Blizzard's RuneFrame; combo points show on the target frame. The demon
+-- hunter's is the Devourer soul fragments gauge, one of Blizzard's player frame alternate power bars (the third
+-- bar under the mana bar there); Blizzard shows it in that specialization only.
 local CLASS_BARS = {
 	DEATHKNIGHT	= {frame = "RuneFrame"},
 	WARLOCK	= {frame = "WarlockPowerFrame", label = SOUL_SHARDS_POWER},
@@ -30,10 +32,12 @@ local CLASS_BARS = {
 	MONK	= {frame = "MonkHarmonyBarFrame", label = CHI_POWER},
 	MAGE	= {frame = "MageArcaneChargesFrame", label = ARCANE_CHARGES},
 	EVOKER	= {frame = "EssencePlayerFrame", label = POWER_TYPE_ESSENCE},
+	DEMONHUNTER	= {frame = "DemonHunterSoulFragmentsBar", label = XPERL_LOC_SOUL_FRAGMENTS},
 }
 local classBarInfo = not XPerlAPI.isForever and CLASS_BARS[playerClass]
 local classBar = classBarInfo and _G[classBarInfo.frame]
 local classBarParent, classBarPoints		-- Blizzard's placement while the class bar is ours
+local classBarTrough		-- the empty part of an alternate power bar, drawn by Blizzard's player frame art there
 
 XPerl_PlayerFrameMixin = {
 	elementList = {
@@ -633,6 +637,9 @@ end
 -- vehicle), so taking it clears its OnShow / OnHide for good, as for TotemFrame. Blizzard's code keeps driving
 -- it: neither XPerl_Runes nor the player frame has the .unit field it would read (and be tainted by). Secure
 -- hooks on its Show / Hide lay out our frame when it comes or goes.
+-- An alternate power bar (the soul fragments) lives in PlayerFrameAlternatePowerBarArea instead: its OnShow /
+-- OnHide only pause and resume its updates, so they stay. Its empty part is the player frame's art there, which
+-- the trough stands in for.
 function P:UpdateClassBar(take)
 	if (not classBar) then
 		return
@@ -642,19 +649,29 @@ function P:UpdateClassBar(take)
 			return
 		end
 		local parent = classBar:GetParent()
-		if (parent ~= PlayerFrame and parent ~= PlayerBottomManagedFrameContainer) then
+		local alternate = parent == PlayerFrameAlternatePowerBarArea
+		if (parent ~= PlayerFrame and parent ~= PlayerBottomManagedFrameContainer and not alternate) then
 			return		-- another add-on has it
 		end
 		classBarParent, classBarPoints = parent, {}
 		for i = 1, classBar:GetNumPoints() do
 			classBarPoints[i] = {classBar:GetPoint(i)}
 		end
-		classBar:SetScript("OnShow", nil)
-		classBar:SetScript("OnHide", nil)
+		if (alternate) then
+			if (not classBarTrough) then
+				classBarTrough = classBar:CreateTexture(nil, "BACKGROUND", nil, -8)
+				classBarTrough:SetAllPoints()
+				classBarTrough:SetColorTexture(0, 0, 0, 0.5)
+				classBarTrough:AddMaskTexture(classBar.PowerBarMask)
+			end
+			classBarTrough:Show()
+		else
+			classBar:SetScript("OnShow", nil)
+			classBar:SetScript("OnHide", nil)
+		end
 		classBar:SetParent(self.runes)
 		classBar:ClearAllPoints()
 		classBar:SetPoint("CENTER")
-
 		if (not self.classBarHooked) then
 			self.classBarHooked = true
 			local shown
@@ -679,6 +696,9 @@ function P:UpdateClassBar(take)
 			classBar:SetPoint(unpack(point))
 		end
 		classBarParent, classBarPoints = nil, nil
+		if (classBarTrough) then
+			classBarTrough:Hide()
+		end
 	end
 end
 

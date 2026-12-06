@@ -10902,6 +10902,130 @@
 								</Scripts>
 							</Button>
 
+							<Button name="$parent_ColourFuryBar" inherits="XPerlColorPickerTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ColourManaBar" relativePoint="TOPLEFT">
+										<Offset>
+											<AbsDimension x="110" y="0" />
+										</Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_COLOUR_FURY")
+									</OnLoad>
+									<OnShow>
+										local f = _G[self:GetName().."_Colour"]
+										f:SetVertexColor(XPerlDB.colour.bar.fury.r, XPerlDB.colour.bar.fury.g, XPerlDB.colour.bar.fury.b)
+									</OnShow>
+									<OnClick>
+										XPerlLocked = 1
+										XPerl_ColourPicker.ParentFrame = XPerl_Options
+										XPerl_ColourPicker.varGet = function() return XPerlDB and XPerlDB.colour.bar.fury end
+										XPerl_ColourPicker.varSet = function(n)
+														XPerlDB.colour.bar.fury.r = n.r
+														XPerlDB.colour.bar.fury.g = n.g
+														XPerlDB.colour.bar.fury.b = n.b
+													end
+										XPerl_ColourPicker.alpha = nil
+										XPerl_ColourPicker:Show()
+									</OnClick>
+								</Scripts>
+							</Button>
+
+							<Button name="$parent_ColourInsanityBar" inherits="XPerlColorPickerTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ColourFuryBar" relativePoint="BOTTOMLEFT">
+										<Offset>
+											<AbsDimension x="0" y="-2" />
+										</Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_COLOUR_INSANITY")
+									</OnLoad>
+									<OnShow>
+										local f = _G[self:GetName().."_Colour"]
+										f:SetVertexColor(XPerlDB.colour.bar.insanity.r, XPerlDB.colour.bar.insanity.g, XPerlDB.colour.bar.insanity.b)
+									</OnShow>
+									<OnClick>
+										XPerlLocked = 1
+										XPerl_ColourPicker.ParentFrame = XPerl_Options
+										XPerl_ColourPicker.varGet = function() return XPerlDB and XPerlDB.colour.bar.insanity end
+										XPerl_ColourPicker.varSet = function(n)
+														XPerlDB.colour.bar.insanity.r = n.r
+														XPerlDB.colour.bar.insanity.g = n.g
+														XPerlDB.colour.bar.insanity.b = n.b
+													end
+										XPerl_ColourPicker.alpha = nil
+										XPerl_ColourPicker:Show()
+									</OnClick>
+								</Scripts>
+							</Button>
+
+							<Button name="$parent_ColourMaelstromBar" inherits="XPerlColorPickerTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ColourInsanityBar" relativePoint="BOTTOMLEFT">
+										<Offset>
+											<AbsDimension x="0" y="-2" />
+										</Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_COLOUR_MAELSTROM")
+									</OnLoad>
+									<OnShow>
+										local f = _G[self:GetName().."_Colour"]
+										f:SetVertexColor(XPerlDB.colour.bar.maelstrom.r, XPerlDB.colour.bar.maelstrom.g, XPerlDB.colour.bar.maelstrom.b)
+									</OnShow>
+									<OnClick>
+										XPerlLocked = 1
+										XPerl_ColourPicker.ParentFrame = XPerl_Options
+										XPerl_ColourPicker.varGet = function() return XPerlDB and XPerlDB.colour.bar.maelstrom end
+										XPerl_ColourPicker.varSet = function(n)
+														XPerlDB.colour.bar.maelstrom.r = n.r
+														XPerlDB.colour.bar.maelstrom.g = n.g
+														XPerlDB.colour.bar.maelstrom.b = n.b
+													end
+										XPerl_ColourPicker.alpha = nil
+										XPerl_ColourPicker:Show()
+									</OnClick>
+								</Scripts>
+							</Button>
+
+							<Button name="$parent_ColourLunarBar" inherits="XPerlColorPickerTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ColourMaelstromBar" relativePoint="BOTTOMLEFT">
+										<Offset>
+											<AbsDimension x="0" y="-2" />
+										</Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_COLOUR_LUNAR")
+									</OnLoad>
+									<OnShow>
+										local f = _G[self:GetName().."_Colour"]
+										f:SetVertexColor(XPerlDB.colour.bar.lunar_power.r, XPerlDB.colour.bar.lunar_power.g, XPerlDB.colour.bar.lunar_power.b)
+									</OnShow>
+									<OnClick>
+										XPerlLocked = 1
+										XPerl_ColourPicker.ParentFrame = XPerl_Options
+										XPerl_ColourPicker.varGet = function() return XPerlDB and XPerlDB.colour.bar.lunar_power end
+										XPerl_ColourPicker.varSet = function(n)
+														XPerlDB.colour.bar.lunar_power.r = n.r
+														XPerlDB.colour.bar.lunar_power.g = n.g
+														XPerlDB.colour.bar.lunar_power.b = n.b
+													end
+										XPerl_ColourPicker.alpha = nil
+										XPerl_ColourPicker:Show()
+									</OnClick>
+								</Scripts>
+							</Button>
+
 							<Button name="$parent_Reset" inherits="XPerlButtonTemplate">
 								<Size>
 									<AbsDimension x="70" y="24"/>

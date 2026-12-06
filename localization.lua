@@ -58,6 +58,7 @@ XPERL_RAID_RESSER_AVAIL		= "Rezzers Available: "
 
 XPERL_LOC_NONEWATCHED	= "none watched"
 XPERL_LOC_RUNES		= "Runes"		-- Edit Mode label of the undocked death knight runes
+XPERL_LOC_SOUL_FRAGMENTS	= "Soul Fragments"	-- Edit Mode label of the undocked Devourer demon hunter gauge
 
 -- Targeting counters (player and target frames) and their window
 XPERL_TARGETCOUNTER_WINDOW		= "X-Perl Targeting"
