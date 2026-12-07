@@ -606,9 +606,30 @@ function XPerl_ValidateSettings()
 		end
 	end
 
-	-- Raid role sorting was stored as 0 (3.7.1), on for Lua but off for anything comparing with 1
-	if (conf.raid and conf.raid.sortByRole == 0) then
-		conf.raid.sortByRole = 1
+	-- The raid frames' group icons moved from the left side to the top left and the combat icon to the top right
+	-- corner, leaving the side to the raid target. Settings from before hold the old defaults (the combat icon
+	-- on the right side, or the top left of the first top-edge layout) and follow once; the mark keeps a later
+	-- choice.
+	local raid = conf.raid
+	if (raid and not raid.iconsTopRight) then
+		raid.iconsTopRight = 1
+		local icons = raid.icons
+		for _, key in ipairs({"leader", "assistant", "masterLooter", "mainAssist", "mainTank"}) do
+			if (icons[key] == "LEFT") then
+				icons[key] = "TOPLEFT"
+			end
+		end
+		if (icons.combat == "RIGHT" or icons.combat == "TOPLEFT") then
+			icons.combat = "TOPRIGHT"
+		end
+	end
+
+	-- Raid role sorting is off by default. It used to be on for everybody (stored as 0, which Lua counts as on,
+	-- then 1 from 3.7.1), showing slices of five sorted by role under the group titles. Settings from before
+	-- switch it off once; the mark keeps a later choice.
+	if (raid and not raid.roleSortOff) then
+		raid.roleSortOff = 1
+		raid.sortByRole = false
 	end
 
 	if (conf.colour and not conf.colour.gradient) then

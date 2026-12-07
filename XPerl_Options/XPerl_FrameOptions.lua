@@ -2410,8 +2410,10 @@ local function XPerl_Raid_ConfigDefault(default)
 --		hideParty		= nil,
 		healPrediction	= 1,
 		icons			= XPerl_DefaultStatusIcons("raid"),
+		iconsTopRight	= 1,			-- these icons hold today's default spots (XPerl_ValidateSettings)
 --		sortByClass		= nil,
-		sortByRole 		= 1,			-- 3.7.1 (stored as 0 before, which Lua counts as on too)
+--		sortByRole		= nil,
+		roleSortOff		= 1,			-- role sorting holds today's default (XPerl_ValidateSettings)
 --		sortAlpha		= nil,
 		group = {1, 1, 1, 1, 1, 1, 1, 1, 1,1},
 		class = XPerl_DefaultRaidClasses(),
@@ -2737,10 +2739,6 @@ do
 
 			if (oldVersion < "3.1.2") then
 				old.xperlOldroleicons = 1
-			end
-			
-			if (oldVersion < "3.7.1") then
-				old.raid.sortByRole = 1
 			end
 			
 			if (oldVersion < "3.7.3") then

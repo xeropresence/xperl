@@ -906,7 +906,7 @@ local spotRow = {
 	BOTTOMLEFT = "bottomRow", BOTTOM = "bottomRow", BOTTOMRIGHT = "bottomRow",
 }
 local STATUS_ICON_GAP = 1		-- between the icons of a row
-local STATUS_ICON_INSET = 2		-- between a row and the frame's side
+local STATUS_ICON_INSET = 2		-- between a row and the frame's side, unless the type sets statusIconInset
 
 -- CreateStatusIcons: the layer and its icons, statusIconSize square (16 unless the type sets it)
 function UF:CreateStatusIcons()
@@ -1011,6 +1011,7 @@ function UF:PlaceStatusIcons()
 	local si, spots = self.statusIcons, self:StatusIconSpots()
 	local layer, icons, shown = si.layer, si.icons, si.shown
 	local step = (self.statusIconSize or 16) + STATUS_ICON_GAP
+	local inset = self.statusIconInset or STATUS_ICON_INSET
 	for _, spot in ipairs(XPerl_StatusIconSpots) do
 		local count = 0
 		for i = 1, #statusOrder do
@@ -1024,9 +1025,9 @@ function UF:PlaceStatusIcons()
 			local align = spotAlign[spot]
 			local x
 			if (align == "LEFT") then
-				x = STATUS_ICON_INSET
+				x = inset
 			elseif (align == "RIGHT") then
-				x = -STATUS_ICON_INSET - (count - 1) * step
+				x = -inset - (count - 1) * step
 			else
 				x = (1 - count) * step / 2
 			end

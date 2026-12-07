@@ -133,7 +133,8 @@ XPerl_StatusIconSpots = {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT"
 -- Default spots per settings section ("partytarget": the party targets, party.target.icons): the raid
 -- target icon, the group icons (leader, assistant, master looter, main assist, main tank), the combat icon.
 -- The party frames' raid target sits at the right end of their name bar (their middle row, Units/Party.lua):
--- the role icon has the top left.
+-- the role icon has the top left. The raid frames keep only the raid target at the side: the group icons line
+-- up from the top left, the combat icon takes the top right corner from the role icon (Units/Raid.lua).
 local statusIconDefaults = {
 	player			= {"TOPLEFT", "TOP", "TOPRIGHT"},
 	pet			= {"TOPLEFT", "TOP", "TOPRIGHT"},
@@ -148,7 +149,7 @@ local statusIconDefaults = {
 	pettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT"},
 	boss			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
 	arena			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	raid			= {"LEFT", "LEFT", "RIGHT"},
+	raid			= {"LEFT", "TOPLEFT", "TOPRIGHT"},
 	raidpet			= {"LEFT", "LEFT", "RIGHT"},
 }
 

@@ -856,12 +856,16 @@ XPerl_RaidFrameMixin = {
 	flashFrameKeys = {"nameFrame", "statsFrame"},
 	auraSetup = {single = true, raid = true, crop = true},
 	statusIconSize = 12,
+	statusIconInset = 0,	-- the corner icons line up with the frame's sides
 	highlightRatio = 2,
 	edgeFile = "Interface\\Addons\\XPerl\\images\\XPerl_ThinEdge",
 	edgeSize = 10,
 	edgeInsets = 2,
 }
 local R = XPerl_RaidFrameMixin
+
+local ROLE_ICON_SIZE = 16
+local ROLE_ICON_INSET = R.statusIconInset	-- from the frame's right side, as the status icons' rows
 
 -- InitType: the name frame's text and icons in the compact layout
 function R:InitType()
@@ -873,10 +877,30 @@ function R:InitType()
 	nf.warningIcon:SetSize(24, 24)
 	nf.warningIcon:ClearAllPoints()
 	nf.warningIcon:SetPoint("TOP", 0, 2)
-	nf.roleIcon:SetSize(16, 16)
+	-- On the top edge at the right end, inset like the status icons of the top row (UnitFrame.lua): raid
+	-- columns can touch, so nothing reaches past the frame's side onto the next one. PlaceStatusIcons moves it
+	-- aside for the icons on the top right.
+	nf.roleIcon:SetSize(ROLE_ICON_SIZE, ROLE_ICON_SIZE)
 	nf.roleIcon:ClearAllPoints()
-	nf.roleIcon:SetPoint("RIGHT", 7, 7)
+	nf.roleIcon:SetPoint("RIGHT", nf, "TOPRIGHT", -ROLE_ICON_INSET, 0)
 	self.layoutDeferred = function() self:ApplyLayout() end
+end
+
+-- PlaceStatusIcons: the role icon keeps the top right corner until status icons take that spot (the combat
+-- icon by default), then sits 1px left of the left-most of them; they line up in XPerl_StatusIcons order
+function R:PlaceStatusIcons()
+	UF.PlaceStatusIcons(self)
+	local si, spots = self.statusIcons, self:StatusIconSpots()
+	local nf = self.nameFrame
+	local role = nf.roleIcon
+	role:ClearAllPoints()
+	for _, key in ipairs(XPerl_StatusIcons) do
+		if (si.shown[key] and spots[key] == "TOPRIGHT") then
+			role:SetPoint("RIGHT", si.icons[key], "LEFT", -1, 0)
+			return
+		end
+	end
+	role:SetPoint("RIGHT", nf, "TOPRIGHT", -ROLE_ICON_INSET, 0)
 end
 
 -- CreateManaBar: raid buttons get their mana bar when raid.mana is first switched on
