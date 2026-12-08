@@ -121,7 +121,8 @@ function XPerl_UnitFrame_DefineElement(name, def)
 end
 local Define = XPerl_UnitFrame_DefineElement
 
-Define("portrait",	{events = {UNIT_PORTRAIT_UPDATE = "unit", UNIT_MODEL_CHANGED = "unit", PORTRAITS_UPDATED = true, ADDON_RESTRICTION_STATE_CHANGED = true},
+Define("portrait",	{events = {UNIT_PORTRAIT_UPDATE = "unit", UNIT_MODEL_CHANGED = "unit", PORTRAITS_UPDATED = true, ADDON_RESTRICTION_STATE_CHANGED = true,
+		PLAYER_ENTERING_WORLD = true},
 	method = "UpdatePortrait", deferrable = true})
 Define("name",		{events = {UNIT_NAME_UPDATE = "unit"}, method = "UpdateName"})
 Define("level",		{events = {UNIT_LEVEL = "unit"}, method = "UpdateLevel"})
@@ -403,7 +404,13 @@ function UF:OnShow()
 	XPerl_Highlight:UnitFrameChanged(self)
 end
 
+-- OnHide: a model can stop drawing while its frame is hidden and still report its file, so the next paint
+-- reloads it (XPerl_Unit_UpdatePortrait keeps a model only while model.guid is set)
 function UF:OnHide()
+	local pf = self.portraitFrame
+	if (pf) then
+		pf.portrait3D.guid = nil
+	end
 end
 
 -- OnAttributeChanged (group header children)
@@ -679,7 +686,8 @@ end
 -- the model blank and SetPortraitTexture paints nothing, and the unitless PORTRAITS_UPDATED is often the only
 -- event that follows. A unit whose identity is restricted gets the 2D portrait (XPerl_Unit_UpdatePortrait)
 -- until a restriction ends. Both repaint shown 2D portraits and blank models; XPerl_Unit_UpdatePortrait
--- keeps a model that has its file.
+-- keeps a model that has its file. A loading screen can blank a model that keeps its file, so
+-- PLAYER_ENTERING_WORLD reloads it; a hidden frame reloads when it shows (OnHide).
 function UF:UpdatePortrait(event, _, state)
 	if (not self.portraitFrame or not self.partyid) then
 		return
@@ -687,7 +695,7 @@ function UF:UpdatePortrait(event, _, state)
 	if (event == "ADDON_RESTRICTION_STATE_CHANGED" and state ~= Enum.AddOnRestrictionState.Inactive) then
 		return
 	end
-	if ((event == "PORTRAITS_UPDATED" or event == "ADDON_RESTRICTION_STATE_CHANGED") and not self:IsVisible()) then
+	if ((event == "PORTRAITS_UPDATED" or event == "ADDON_RESTRICTION_STATE_CHANGED" or event == "PLAYER_ENTERING_WORLD") and not self:IsVisible()) then
 		return
 	end
 	XPerl_Unit_UpdatePortrait(self, event)

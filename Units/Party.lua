@@ -907,6 +907,7 @@ function PP:OnShow()
 end
 
 function PP:OnHide()
+	UF.OnHide(self)
 	XPerl_Auras_Arrange(self:GetParent())
 end
 

@@ -82,6 +82,7 @@ end
 
 -- OnHide
 function T:OnHide()
+	UF.OnHide(self)
 	if (conf.target.sound) then
 		PlaySound(SOUNDKIT.INTERFACE_SOUND_LOST_TARGET_UNIT)
 	end

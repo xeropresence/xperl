@@ -2404,7 +2404,8 @@ end
 -- of range), get the 2D portrait.
 -- Reloading a model blanks it until its file streams back in, so a model that already shows the unit (same
 -- GUID, file loaded) is kept; full refreshes (party roster updates and the like) would blink it otherwise.
--- UNIT_MODEL_CHANGED (the unit's looks changed) always reloads.
+-- A model can stop drawing and still report its file, so UNIT_MODEL_CHANGED (the unit's looks changed) and
+-- PLAYER_ENTERING_WORLD (after a loading screen) always reload, and hiding the frame clears model.guid.
 function XPerl_Unit_UpdatePortrait(self, event)
 	local c = self.conf
 	if (not c or not c.portrait) then
@@ -2421,7 +2422,7 @@ function XPerl_Unit_UpdatePortrait(self, event)
 		end
 		-- type(): the file ID can be secret
 		local loaded = guid and model.guid == guid and model:IsShown() and type(model:GetModelFileID()) ~= "nil"
-		if (not loaded or event == "UNIT_MODEL_CHANGED") then
+		if (not loaded or event == "UNIT_MODEL_CHANGED" or event == "PLAYER_ENTERING_WORLD") then
 			model.guid = guid
 			model:Show()
 			model:ClearModel()
