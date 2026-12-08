@@ -805,6 +805,10 @@ function specs.global(s)
 		{H.."_DEBUFF_BOTH", "both"},
 	})
 	SubCheck("highlight.curable", H, H.."_CURABLE")
+	SubCheck("highlight.HOT", H, H.."_HOTS")
+	SubCheck("highlight.sparkles", H.."_HOTS", H.."_SPARKLES")
+	SubCheck("highlight.extraSparkles", H.."_HOTS", H.."_EXTRA")
+	SubCheck("highlight.HOTCOUNT", H, H.."_HOTCOUNT")
 
 	-- The options window edits one part of the frame at a time; here each part has its own rows
 	local R = "XPERL_CONF_RANGEFINDER"

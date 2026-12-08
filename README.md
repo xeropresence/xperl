@@ -2,7 +2,7 @@
 
 A complete replacement for Blizzard's unit frames: player, pet, target, focus, the
 target-of frames, party, raid, raid pets, boss and arena. Portraits, cast bars, heal
-prediction, range fading, aggro highlights, all configurable from one options
+prediction, range fading, HoT and aggro highlights, all configurable from one options
 window and from Edit Mode.
 
 X-Perl began as Zek's extended version of Nymbia's Perl UnitFrames. The original project
@@ -107,6 +107,15 @@ One download covers both clients; each client loads its own TOC.
   background (Background, as older X-Perl versions did; the portrait isn't tinted), or
   both. The outline's colour adds to the aggro and target colours. `/xperl debuffs`
   previews it on every frame.
+- HoT highlights (Options → Global → Status Highlighting): your own HoTs give a unit a
+  timer bar along the top of its health bar ("Sparkles"), or a blue outline without
+  Sparkles. Only heal over time spells count (Rejuvenation, Renew, Riptide, Renewing Mist,
+  Reversion, Eternal Flame and the like), not shields, Atonement or Prayer of Mending. The
+  bar times your HoT with the most time left, and the bar, or the outline, fades in and out
+  for that HoT's last 5 seconds. "Extra Sparkles" adds a burst of sparkles on the health bar
+  when you put a new HoT on a unit. "HOT Counter" shows how many HoTs a unit has from
+  anyone, up to 9: green when one of them is yours, red otherwise. All of it works in
+  combat; HoTs and Sparkles are on by default, the counter only for healing classes.
 - **Aggro warning:** in a group, "- AGGRO -" shows in the middle of the screen while a mob
   is attacking you, and "- PET AGGRO -" while one is attacking your pet. Move and resize it
   in Edit Mode ("X-Perl Aggro Warning"); switch it off in its Edit Mode dialog or with
@@ -265,8 +274,6 @@ information they need:
     checks
   - the 30 yard indicator on party frames
   - the low-health screen flash (the out-of-control flash stays)
-  - the HoT monitor (HoT borders, timer bars, the HoT counter and sparkles): in combat
-    every aura slot reads as hidden, even empty ones, so add-ons can't tell your HoTs
   - threat on boss frames
   - the death knight rune energize flash
   - Spirit of Redemption shown as dead

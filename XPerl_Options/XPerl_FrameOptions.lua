@@ -1530,6 +1530,7 @@ function XPerl_Options_ImportOldConfig(old)
 		rangeFinder = old.RangeFinder or DefaultRangeFinder(),
 		highlight = {
 			enable			= Convert(old.RaidHighlights),
+			HOT			= Convert(old.RaidHighlightHoTs),
 			AGGRO			= Convert(old.RaidHighlightAggro),
 			MISSING			= Convert(old.RaidHighlightMissing),
 			all			= Convert(old.RaidHighlightMissingAll),
@@ -2101,12 +2102,18 @@ local function XPerl_Global_ConfigDefault(default)
 --		fullNumbers	= nil,
 	}
 
+	-- The HoT count is for healers: on for the classes that heal
+	local healer = ({DRUID = true, EVOKER = true, MONK = true, PALADIN = true, PRIEST = true, SHAMAN = true})[select(2, UnitClass("player"))]
 	default.highlight = {
 		enable			= 1,
 		AGGRO			= 1,
 		DEBUFF			= 1,
 		curable			= 1,
 		debuffStyle		= "border",	-- "border", "background" or "both"
+		HOT			= 1,
+		sparkles		= 1,		-- the HoT as a timer bar instead of a border
+		extraSparkles		= false,	-- a burst of sparkles for a new HoT
+		HOTCOUNT		= healer and 1 or false,
 --		MISSING			= nil,
 --		all			= nil,
 	}

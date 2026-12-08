@@ -47,7 +47,7 @@ globals = {
 -- Anything missing from here that the client no longer exports is a porting
 -- bug, not a lint nit.
 read_globals = {
-	"AbbreviateNumbers", "Ambiguate", "AnchorUtil", "AuraContainerItemEnchantmentSlot", "AuraUtil", "BackdropTemplateMixin",
+	"AbbreviateNumbers", "Ambiguate", "AnchorUtil", "AuraContainerItemEnchantmentSlot", "AuraContainerSortDirection", "AuraContainerSortMethod", "AuraUtil", "BackdropTemplateMixin",
 	"CLASS_ICON_TCOORDS", "C_AddOns", "C_CVar", "C_ClassColor", "C_EditMode", "EditModeManagerFrame", "EditModePresetLayoutManager",
 	"C_ChatInfo", "C_CurveUtil", "C_DurationUtil", "C_EncodingUtil", "C_EventUtils", "C_GameRules", "C_Item", "C_PaperDollInfo",
 	"C_PartyInfo", "C_PlayerInfo", "C_Reputation", "C_Secrets", "C_SpecializationInfo", "C_Spell", "C_SpellBook", "C_StringUtil", "C_Timer", "C_XMLUtil",
