@@ -1847,6 +1847,11 @@ AuraCountdownFormatter:SetBreakpoints({
 -- The cooldown then stays visible, style.cooldown only switching its swipe.
 local function AuraButton_Style(button, style)
 	button:SetSize(style.size, style.size)
+	-- The container's scale already follows the row's icon size. Double size icons are built bigger rather than
+	-- scaled, so the stack count and countdown text take that factor through their holders' scale.
+	local textScale = style.size / AURA_ICON
+	button.TextHolder:SetScale(textScale)
+	button.CountdownHolder:SetScale(textScale)
 	local cooldown = button.CooldownHolder.Cooldown
 	-- Icons made before the first XPerl_Auras_Configure have neither set
 	local swipe, external = style.cooldown and true or false, style.external and true or false

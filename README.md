@@ -91,6 +91,9 @@ One download covers both clients; each client loads its own TOC.
   the icons then show the game's own cooldown numbers, styled by that add-on. With OmniCC
   GODMODE on Retail, `/reload` after switching "Timer Add-on" off, or the game's numbers
   stay on beside X-Perl's. The original OmniCC doesn't work on Retail since 12.0.
+- The stack count and countdown text grow with the icon: the row's buff or debuff size
+  sets them, and icons drawn double size ("Big Buffs", "Big Debuffs") get double size
+  text.
 - For a unit out of sight (in another zone, or beyond your view range) the game can't
   tell who cast an aura, so its auras aren't split into yours and everybody else's: each
   shows once at normal size, and a row set to show only your own auras stays empty.
