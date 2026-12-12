@@ -1209,8 +1209,8 @@ function R:UpdatePower(event)
 end
 
 -- UpdateAuras: also when a hunter started feigning death (for the tooltip)
-function R:UpdateAuras(event)
-	UF.UpdateAuras(self, event)
+function R:UpdateAuras(event, ...)
+	UF.UpdateAuras(self, event, ...)
 	local unit = self.partyid
 
 	local entry = XPerl_Roster[RosterName(unit) or ""]

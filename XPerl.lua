@@ -1747,6 +1747,12 @@ end
 -- doesn't know who cast its auras, and the PLAYER filter then matches every one of them, negated or not, so
 -- the own auras group and everybody else's would each show them all. Such a unit's rows don't split by
 -- caster (Auras_OutOfSight).
+--
+-- A container can miss an aura's removal and keep its icon: seen on WoW: Forever 1.60.1 for auras removed while
+-- auras were secret (in combat), e.g. your Leader of the Pack giving way to another druid's; a rebuild drops
+-- the icon. The likely cause: the container keeps its auras in a table keyed by instance ID, and a secret ID
+-- doesn't find an entry stored under the plain one. Rows are therefore rebuilt from scratch whenever their
+-- unit loses auras (XPerl_Auras_OnUnitAura).
 
 local AURA_ICON = 32
 local AURA_ICON_CROP = 0.078125
@@ -2279,6 +2285,18 @@ function XPerl_Auras_SetUnit(self, unit)
 	auras.debuffs:SetUnit(unit)
 	auras.buffs:UpdateAllAuras()
 	auras.debuffs:UpdateAllAuras()
+end
+
+-- XPerl_Auras_OnUnitAura(self, info)
+-- Unit frames hand it their UNIT_AURA payloads: an update that removes auras rebuilds the rows (see the top of
+-- this section). In combat the removal list is secret, but whether the update has one is not.
+function XPerl_Auras_OnUnitAura(self, info)
+	local auras = self.auras
+	local removed = auras and info and info.removedAuraInstanceIDs
+	if (issecretvalue(removed) or removed ~= nil) then
+		auras.buffs:UpdateAllAuras()
+		auras.debuffs:UpdateAllAuras()
+	end
 end
 
 -- XPerl_Auras_CheckSight(self)

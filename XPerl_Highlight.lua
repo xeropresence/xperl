@@ -41,6 +41,7 @@ local frameUnit = {}		-- frame -> unit token it shows
 local unitFrames = {}		-- unit token -> {frame = true}
 local unitState = {}		-- unit token -> state table (keys AGGRO, TARGET)
 local pendingUnits = {}
+local pendingRescans = {}	-- unit token -> true: its aura highlights get a full rescan with its next refresh
 local pendingAll, pendingThreat, pendingTarget
 local targetGUID
 
@@ -111,6 +112,9 @@ end
 -- Containers follow their unit token's aura events themselves; a token that comes to show another unit (a
 -- polled targettarget, a raid slot after a roster change) needs a full rescan. A secret GUID can't be compared,
 -- so it always gets one. Rescanning every time would restart the HoT bars' animations at every poll.
+-- A unit that lost auras gets a rescan too (events.UNIT_AURA): a container can miss a removal and keep showing
+-- the aura (see "Aura rows" in XPerl.lua). That restarts the HoT bars' last seconds pulse and mutes the extra
+-- sparkles for a burst's length.
 local frameGUIDs = {}		-- frame -> GUID its containers last scanned, nil when unknown
 
 -- UnitChanged(frame, unit): whether frame's containers need a full rescan for unit (nil: none)
@@ -832,9 +836,10 @@ local function UpdateHotCount(frame, unit, rescan)
 	end
 end
 
--- UpdateAuraHighlights(frame, unit): points frame's aura highlights at unit (nil: none)
-local function UpdateAuraHighlights(frame, unit)
-	local rescan = UnitChanged(frame, unit)
+-- UpdateAuraHighlights(frame, unit, rescan): points frame's aura highlights at unit (nil: none); rescan forces a
+-- full rescan
+local function UpdateAuraHighlights(frame, unit, rescan)
+	rescan = UnitChanged(frame, unit) or rescan
 	UpdateDebuffHighlight(frame, unit, rescan)
 	UpdateHotHighlight(frame, unit, rescan)
 	UpdateHotBurst(frame, unit, rescan)
@@ -874,6 +879,8 @@ end
 -- RefreshUnit: rebuild unit's whole state and redraw its frames. Only units you can assist get status
 -- highlights (a hostile target or target-of-target shows none).
 local function RefreshUnit(unit)
+	local rescan = pendingRescans[unit]
+	pendingRescans[unit] = nil
 	if (not UnitExists(unit) or not UnitCanAssist("player", unit)) then
 		unitState[unit] = nil
 	else
@@ -891,7 +898,7 @@ local function RefreshUnit(unit)
 	if (set) then
 		local auraUnit = unitState[unit] and unit
 		for frame in pairs(set) do
-			UpdateAuraHighlights(frame, auraUnit)
+			UpdateAuraHighlights(frame, auraUnit, rescan)
 		end
 	end
 end
@@ -973,6 +980,18 @@ local events = {}
 -- UNIT_THREAT_SITUATION_UPDATE fires once per unit (not for every token showing it)
 function events.UNIT_THREAT_SITUATION_UPDATE()
 	pendingThreat = true
+end
+
+-- An update that removes auras has the unit's aura highlights rescanned (see "Aura highlights"). In combat the
+-- removal list is secret, but whether the update has one is not.
+function events.UNIT_AURA(unit, info)
+	if (unitState[unit] and unitFrames[unit]) then
+		local removed = info and info.removedAuraInstanceIDs
+		if (issecretvalue(removed) or removed ~= nil) then
+			pendingUnits[unit] = true
+			pendingRescans[unit] = true
+		end
+	end
 end
 
 function events.PLAYER_TARGET_CHANGED()
@@ -1144,6 +1163,7 @@ local function OptionChange()
 
 	wipe(unitState)
 	wipe(pendingUnits)
+	wipe(pendingRescans)
 	pendingAll, pendingThreat, pendingTarget = nil, nil, nil
 
 	SetEvents(enabled)

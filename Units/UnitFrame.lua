@@ -1428,11 +1428,14 @@ end
 ------------------------------------------------------------------------------
 
 -- UpdateAuras
--- The aura containers follow UNIT_AURA themselves; this does feign death and, on a full refresh or a faction
--- change, points the containers at the unit again.
-function UF:UpdateAuras(event)
+-- The aura containers follow UNIT_AURA themselves; this rebuilds them when the unit loses auras (removals they
+-- can miss), does feign death and, on a full refresh or a faction change, points the containers at the unit
+-- again.
+function UF:UpdateAuras(event, _, info)
 	local unit = self.partyid
-	if (event ~= "UNIT_AURA") then
+	if (event == "UNIT_AURA") then
+		XPerl_Auras_OnUnitAura(self, info)
+	else
 		if (not event) then
 			self:CheckAuraWidth()
 		end
