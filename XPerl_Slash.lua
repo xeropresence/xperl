@@ -27,15 +27,16 @@ local function XPerl_SlashHandler(msg)
 			-- Settings slots, then the Edit Mode layouts X-Perl keeps frame positions for
 			local myRealm, myName = XPerlAPI.SettingsOwner()
 			myRealm, myName = strlower(myRealm), strlower(myName)
+			local perCharacter = XPerl_SavesPerCharacter()
 			XPerl_Notice(XPERL_CONFIG_LIST)
 			if (XPerlConfigNew.global) then
-				DEFAULT_CHAT_FRAME:AddMessage(format("|c00FFFF80%s%s", XPERL_CONFIG_GLOBAL, XPerlConfigSavePerCharacter and "" or XPERL_CONFIG_CURRENT))
+				DEFAULT_CHAT_FRAME:AddMessage(format("|c00FFFF80%s%s", XPERL_CONFIG_GLOBAL, perCharacter and "" or XPERL_CONFIG_CURRENT))
 			end
 			for realmName,realmList in pairs(XPerlConfigNew) do
 				if (type(realmList) == "table" and not XPerl_ConfigReservedKeys[realmName]) then
 					for playerName, realmSettings in pairs(realmList) do
 						local current = ""
-						if (XPerlConfigSavePerCharacter and strlower(realmName) == myRealm and strlower(playerName) == myName) then
+						if (perCharacter and strlower(realmName) == myRealm and strlower(playerName) == myName) then
 							current = XPERL_CONFIG_CURRENT
 						end
 
@@ -59,6 +60,10 @@ local function XPerl_SlashHandler(msg)
 							for playerName, realmSettings in pairs(realmList) do
 								if (strlower(playerName) == strlower(args[4])) then
 									XPerlConfigNew[realmName][playerName] = nil
+									local choices = XPerlConfigNew.perCharacter and XPerlConfigNew.perCharacter[realmName]
+									if (choices) then
+										choices[playerName] = nil
+									end
 									XPerl_EditMode_ForgetCharacter(realmName, playerName)
 									XPerl_Notice(XPERL_CONFIG_DELETED, realmName, playerName)
 									return

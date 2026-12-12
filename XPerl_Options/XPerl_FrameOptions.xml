@@ -4130,15 +4130,15 @@
 						<Scripts>
 							<OnLoad>
 								XPerl_OptionsSetMyText(self, "XPERL_CONF_SAVEPERCHARACTER")
+								XPerl_Options_RegisterProtected(self)
 							</OnLoad>
 							<OnClick>
-								XPerlConfigSavePerCharacter = self:GetChecked()
-								XPerl_SetMyGlobal()
+								XPerl_SetSavePerCharacter(self:GetChecked())
 								XPerl_Options_DropDown_LoadSettings:Hide()
 								XPerl_Options_DropDown_LoadSettings:Show()
 							</OnClick>
 							<OnShow>
-								self:SetChecked(XPerlConfigSavePerCharacter)
+								self:SetChecked(XPerl_SavesPerCharacter())
 							</OnShow>
 						</Scripts>
 					</CheckButton>
@@ -4194,7 +4194,7 @@
 							</OnLoad>
 							<OnShow>
 								XPerl_Options_LoadSettings_OnLoad(self)
-								if (not XPerlConfigSavePerCharacter) then
+								if (not XPerl_SavesPerCharacter()) then
 									self:Hide()
 								end
 							</OnShow>

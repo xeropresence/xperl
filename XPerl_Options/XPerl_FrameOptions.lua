@@ -534,7 +534,7 @@ local function CopySelectedSettings()
 	local realm, name = XPerlAPI.SettingsOwner()
 	local new = XPerl_CopyTable(CopyFrom.config)
 
-	if (XPerlConfigSavePerCharacter) then
+	if (XPerl_SavesPerCharacter()) then
 		if (not XPerlConfigNew[realm]) then
 			XPerlConfigNew[realm] = {}
 		end

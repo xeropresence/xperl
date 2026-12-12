@@ -190,7 +190,12 @@ frames keep the same default spot in every layout, as Blizzard's do. Edit Mode's
 Frame settings (scale, portrait, texts, buffs, cast bar, status icons, ...) and the
 global options (colours, bar textures, tooltips, ...) are the same in every layout,
 whether you change them in the options window or in a frame's Edit Mode dialog. With
-"Save Settings Per Character" they are saved per character.
+"Save Settings Per Character" ticked, a character keeps its own settings; without it,
+it uses the settings shared by every character that has it off. Each character has its
+own tick, and switching it overwrites neither set: ticking it again brings back that
+character's own settings. Up to 4.9.2 the tick applied to all characters at once, and
+switching it copied one set over the other; each character starts with the tick it
+had then.
 
 Versions before 4.4.0 kept frame settings per layout as well. On the first login after
 updating, the frames keep the settings of the layout you were using; each other
@@ -214,7 +219,7 @@ existing settings move over the first time it logs in.
 | `/xperl export` | Show your settings and the active layout's frame positions as a profile string |
 | `/xperl import` | Paste a profile string: it replaces your settings and the active layout's frame positions |
 | `/xperl config list` | List saved per-character settings and the Edit Mode layouts X-Perl has data for |
-| `/xperl config delete <realm> <name>` | Delete another character's saved settings (WoW: Forever: `<ruleset> <First-Surname>`, as `config list` shows them) |
+| `/xperl config delete <realm> <name>` | Delete another character's saved settings and its "Save Settings Per Character" choice (WoW: Forever: `<ruleset> <First-Surname>`, as `config list` shows them) |
 | `/xperl version` | Show the add-on version, client, build and interface |
 | `/xperl debuffs [magic \| curse \| disease \| poison]` | Preview the debuff highlight on every frame: the four colours in turn, or the one named. Run `/xperl debuffs` again to stop |
 

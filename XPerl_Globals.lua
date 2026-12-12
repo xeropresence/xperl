@@ -12,7 +12,6 @@ local realmKey, playerName		-- XPerlAPI.SettingsOwner()
 local iFixed1
 local totalBlocked = 0
 local xperlBlocked = 0
-local lastConfigMode
 local maxRevision
 
 function XPerl_GetRevision()
@@ -68,7 +67,7 @@ XPerl_FrameConfigKeys = {"player", "pet", "target", "focus", "targettarget", "fo
 	"pettarget", "party", "partypet", "raid", "raidpet", "boss", "arena"}
 
 -- Top-level XPerlConfigNew keys that are not realm tables of per-character settings slots
-XPerl_ConfigReservedKeys = {global = true, savedPositions = true, editMode = true}
+XPerl_ConfigReservedKeys = {global = true, savedPositions = true, editMode = true, perCharacter = true}
 
 -- XPerl_RequestConfig
 -- Setup a callback to give config around to local variables
@@ -96,15 +95,29 @@ function XPerl_IsValidConfig(set)
 end
 local QuickValidate = XPerl_IsValidConfig
 
+-- XPerl_SavesPerCharacter
+-- Whether this character uses its own settings slot instead of the shared (global) one. Each character has
+-- its own choice (XPerlConfigNew.perCharacter[realm][character]); one that hasn't made it follows the
+-- account-wide choice from before it was per character (XPerlConfigSavePerCharacter).
+local function SavesPerCharacter()
+	local list = XPerlConfigNew.perCharacter
+	local mine = list and list[realmKey] and list[realmKey][playerName]
+	if (mine == nil) then
+		return XPerlConfigSavePerCharacter and true or false
+	end
+	return mine
+end
+XPerl_SavesPerCharacter = SavesPerCharacter
+
 -- CurrentConfig()
--- The settings slot in use. "Save per character" is account-wide, so a character can find itself in a mode
--- it has no slot for yet; it then starts from a copy of the other mode's settings (or defaults).
+-- The settings slot in use: this character's own or the shared one (SavesPerCharacter). A slot that doesn't
+-- exist yet starts as a copy of the other one's settings (or defaults).
 local function CurrentConfig()
 	local realm = realmKey
 	local mine = XPerlConfigNew[realm] and XPerlConfigNew[realm][playerName]
 	local global = XPerlConfigNew.global
 
-	if (XPerlConfigSavePerCharacter) then
+	if (SavesPerCharacter()) then
 		if (not mine or not QuickValidate(mine)) then
 			if (QuickValidate(global)) then
 				mine = XPerl_CopyTable(global)
@@ -144,17 +157,8 @@ end
 
 XPerl_GiveConfig = GiveConfig
 
--- XPerl_SetCurrentConfig
--- Replace the active settings (per-character or global, whichever is in use) with `new`, and push them to
--- every module.
-function XPerl_SetCurrentConfig(new)
-	if (XPerlConfigSavePerCharacter) then
-		XPerlConfigNew[realmKey] = XPerlConfigNew[realmKey] or {}
-		XPerlConfigNew[realmKey][playerName] = new
-	else
-		XPerlConfigNew.global = new
-	end
-
+-- Selects the settings slot again and applies it to the frames and the options window
+local function ApplyConfig()
 	GiveConfig()
 
 	XPerl_OptionActions()
@@ -163,6 +167,35 @@ function XPerl_SetCurrentConfig(new)
 		XPerl_Options:Hide()
 		XPerl_Options:Show()
 	end
+end
+
+-- XPerl_SetCurrentConfig
+-- Replace the active settings (per-character or global, whichever is in use) with `new`, and push them to
+-- every module.
+function XPerl_SetCurrentConfig(new)
+	if (SavesPerCharacter()) then
+		XPerlConfigNew[realmKey] = XPerlConfigNew[realmKey] or {}
+		XPerlConfigNew[realmKey][playerName] = new
+	else
+		XPerlConfigNew.global = new
+	end
+
+	ApplyConfig()
+end
+
+-- XPerl_SetSavePerCharacter(on)
+-- This character's choice between its own settings slot and the shared one; other characters keep theirs.
+-- Neither slot is overwritten, so switching back brings this character's own settings back.
+function XPerl_SetSavePerCharacter(on)
+	local list = XPerlConfigNew.perCharacter
+	if (not list) then
+		list = {}
+		XPerlConfigNew.perCharacter = list
+	end
+	list[realmKey] = list[realmKey] or {}
+	list[realmKey][playerName] = on and true or false
+
+	ApplyConfig()
 end
 
 -- XPerl_ResetDefaults
@@ -377,8 +410,6 @@ local function startupCheckSettings(self,event)
 	XPerl_pcall(XPerl_SettingsPanel_OnLogin)
 	XPerl_BlizzFrameDisable = nil
 	XPerl_RegisterLDB()
-
-	lastConfigMode = XPerlConfigSavePerCharacter
 end
 
 -- XPerl_Globals_OnEvent
@@ -415,35 +446,6 @@ function XPerl_Globals_OnEvent(self, event, arg1, ...)
 		self:SetScript("OnEvent", onEventPostSetup)
 		XPerl_Globals_OnEvent = nil
 	end
-end
-
--- XPerl_SetMyGlobal
-function XPerl_SetMyGlobal()
-	local realm = realmKey
-
-	if (not lastConfigMode and XPerlConfigSavePerCharacter) then
-		if (not XPerlConfigNew[realm]) then
-			XPerlConfigNew[realm] = {}
-		end
-		if (XPerlConfigNew.global) then
-			XPerlConfigNew[realm][playerName] = XPerl_CopyTable(XPerlConfigNew.global)
-		else
-			XPerlConfigNew[realm][playerName] = {}
-			XPerl_Options_Defaults(XPerlConfigNew[realm][playerName])
-		end
-
-	elseif (lastConfigMode and not XPerlConfigSavePerCharacter) then
-		if (XPerlConfigNew[realm] and XPerlConfigNew[realm][playerName]) then
-			XPerlConfigNew.global = XPerl_CopyTable(XPerlConfigNew[realm][playerName])
-		else
-			XPerlConfigNew.global = {}
-			XPerl_Options_Defaults(XPerlConfigNew.global)
-		end
-	end
-
-	lastConfigMode = XPerlConfigSavePerCharacter
-
-	GiveConfig()
 end
 
 -- XPerl_ValidateSettings()
