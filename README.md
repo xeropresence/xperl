@@ -50,9 +50,10 @@ One download covers both clients; each client loads its own TOC.
 - **Full numbers:** health, power and experience texts abbreviate large values (12.3K);
   Options → Global → "Full Numbers" shows them in full (12345).
 - **Status icons:** raid target marker, group leader, raid assistant, master looter,
-  main tank, main assist, and in combat (or resting, on the player frame). You can put
-  each icon on one of nine spots on the frame, or hide it. On party frames the spots are
-  the name bar's.
+  main tank, main assist, assigned role, and in combat (or resting, on the player frame).
+  You can put each icon on one of nine spots on the frame, or hide it. On party frames the
+  spots are the name bar's. A main tank's tank role and a main assist's damage role show
+  only the main tank or main assist icon.
 - **Threat** on the pet, target, focus and party frames; **level, class icon,
   classification** (elite, rare, boss) and reaction colours.
 - **Pings:** pinging a frame pings the unit it shows (a party member, their target or

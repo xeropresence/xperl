@@ -42,7 +42,7 @@ local classBarTrough		-- the empty part of an alternate power bar, drawn by Bliz
 XPerl_PlayerFrameMixin = {
 	elementList = {
 		"highlight", "playerVehicle", "portrait", "name", "level", "playerLevel", "classIcon", "power",
-		"playerTalent", "health", "playerHealth", "role", "playerGroup", "statusIcons", "pvp", "combat",
+		"playerTalent", "health", "playerHealth", "playerGroup", "statusIcons", "pvp", "combat",
 		"playerResting", "healPrediction", "combatFeedback", "auras", "castBar", "petBattle", "playerXP",
 		"playerRep", "playerShapeshift", "playerRunes", "playerControl", "targetCounter",
 	},
@@ -96,13 +96,6 @@ function P:InitType()
 	nf.pvpIcon:SetSize(43, 43)
 	nf.pvpIcon:ClearAllPoints()
 	nf.pvpIcon:SetPoint("TOPLEFT", nf, "TOPLEFT", -4, 1)
-
-	-- The role icon straddles the name bar's top edge, where the raid group box (groupFrame) sits. The box is a
-	-- sibling of the name bar, so its text and backdrop drew over the icon; a layer above the box carries it.
-	local roleLayer = CreateFrame("Frame", nil, nf)
-	roleLayer:SetAllPoints()
-	roleLayer:SetFrameLevel(self.groupFrame:GetFrameLevel() + 1)
-	nf.roleIcon:SetParent(roleLayer)
 
 	if (playerClass == "DEATHKNIGHT") then
 		self:InitDeathKnight()

@@ -156,6 +156,8 @@ if (GetLocale() == "frFR") then
 	XPERL_EDITMODE_ICON_MAINASSIST_DESC = "Emplacement de l'ic\195\180ne de l'assistant principal du raid. Les ic\195\180nes partageant un emplacement s'alignent dans l'ordre de cette liste"
 	XPERL_EDITMODE_ICON_MAINTANK = "Tank principal"
 	XPERL_EDITMODE_ICON_MAINTANK_DESC = "Emplacement de l'ic\195\180ne du tank principal du raid. Les ic\195\180nes partageant un emplacement s'alignent dans l'ordre de cette liste"
+	XPERL_EDITMODE_ICON_ROLE = "R\195\180le"
+	XPERL_EDITMODE_ICON_ROLE_DESC = "Emplacement de l'ic\195\180ne du r\195\180le attribu\195\169 (tank, soigneur, d\195\169g\195\162ts). Elle reste masqu\195\169e tant que l'ic\195\180ne de tank principal ou d'assistant principal indique le m\195\170me r\195\180le. Les ic\195\180nes partageant un emplacement s'alignent dans l'ordre de cette liste"
 	XPERL_EDITMODE_ICON_COMBAT = "En combat"
 	XPERL_EDITMODE_ICON_COMBAT_DESC = "Emplacement des \195\169p\195\169es crois\195\169es quand l'unit\195\169 est en combat (le cadre du joueur y affiche le repos hors combat). Les ic\195\180nes partageant un emplacement s'alignent dans l'ordre de cette liste"
 	XPERL_EDITMODE_SPOT_NONE = "Masqu\195\169"

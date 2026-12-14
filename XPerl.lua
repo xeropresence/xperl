@@ -125,39 +125,40 @@ XPerl_AnchorList = {"TOP", "LEFT", "BOTTOM", "RIGHT"}
 
 -- Status icons of the unit frames (Units/UnitFrame.lua): their settings keys, in the order icons line up
 -- when several share a spot
-XPerl_StatusIcons = {"raidTarget", "leader", "assistant", "masterLooter", "mainAssist", "mainTank", "combat"}
+XPerl_StatusIcons = {"raidTarget", "leader", "assistant", "masterLooter", "mainAssist", "mainTank", "role", "combat"}
 
 -- Spots on a unit frame a status icon can take; "NONE" hides it
 XPerl_StatusIconSpots = {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"}
 
 -- Default spots per settings section ("partytarget": the party targets, party.target.icons): the raid
--- target icon, the group icons (leader, assistant, master looter, main assist, main tank), the combat icon.
--- The party frames' raid target sits at the right end of their name bar (their middle row, Units/Party.lua):
--- the role icon has the top left. The raid frames keep only the raid target at the side: the group icons line
--- up from the top left, the combat icon takes the top right corner from the role icon (Units/Raid.lua).
+-- target icon, the group icons (leader, assistant, master looter, main assist, main tank), the combat icon, the
+-- role icon. The role icon lines up after the group icons, or left of the combat icon in the raid frames' top
+-- right corner; frames that never showed roles leave it hidden. The party frames' raid target sits at the
+-- right end of their name bar (their middle row, Units/Party.lua). The raid frames keep only the raid target
+-- at the side: the group icons line up from the top left.
 local statusIconDefaults = {
-	player			= {"TOPLEFT", "TOP", "TOPRIGHT"},
-	pet			= {"TOPLEFT", "TOP", "TOPRIGHT"},
-	party			= {"RIGHT", "TOP", "TOPRIGHT"},
-	partypet		= {"TOPLEFT", "TOP", "TOPRIGHT"},
-	partytarget		= {"RIGHT", "NONE", "RIGHT"},
-	target			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	focus			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	targettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	targettargettarget	= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	focustarget		= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	pettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	boss			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	arena			= {"TOPRIGHT", "TOP", "TOPRIGHT"},
-	raid			= {"LEFT", "TOPLEFT", "TOPRIGHT"},
-	raidpet			= {"LEFT", "LEFT", "RIGHT"},
+	player			= {"TOPLEFT", "TOP", "TOPRIGHT", "TOP"},
+	pet			= {"TOPLEFT", "TOP", "TOPRIGHT", "NONE"},
+	party			= {"RIGHT", "TOP", "TOPRIGHT", "TOP"},
+	partypet		= {"TOPLEFT", "TOP", "TOPRIGHT", "NONE"},
+	partytarget		= {"RIGHT", "NONE", "RIGHT", "NONE"},
+	target			= {"TOPRIGHT", "TOP", "TOPRIGHT", "TOP"},
+	focus			= {"TOPRIGHT", "TOP", "TOPRIGHT", "TOP"},
+	targettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	targettargettarget	= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	focustarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	pettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	boss			= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	arena			= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	raid			= {"LEFT", "TOPLEFT", "TOPRIGHT", "TOPRIGHT"},
+	raidpet			= {"LEFT", "LEFT", "RIGHT", "NONE"},
 }
 
 -- XPerl_DefaultStatusIcons(section)
 -- A fresh table of the section's default status icon spots ({[icon key] = spot})
 function XPerl_DefaultStatusIcons(section)
 	local d = statusIconDefaults[section]
-	local raidTarget, group, combat = d[1], d[2], d[3]
+	local raidTarget, group, combat, role = d[1], d[2], d[3], d[4]
 	return {
 		raidTarget = raidTarget,
 		leader = group,
@@ -165,6 +166,7 @@ function XPerl_DefaultStatusIcons(section)
 		masterLooter = group,
 		mainAssist = group,
 		mainTank = group,
+		role = role,
 		combat = combat,
 	}
 end

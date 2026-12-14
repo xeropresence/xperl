@@ -129,13 +129,13 @@ Define("level",		{events = {UNIT_LEVEL = "unit"}, method = "UpdateLevel"})
 Define("classIcon",	{method = "UpdateClassIcon"})
 Define("power",		{events = {UNIT_POWER_FREQUENT = "unit", UNIT_MAXPOWER = "unit", UNIT_DISPLAYPOWER = "unit"}, method = "UpdatePower"})
 Define("health",	{events = {UNIT_HEALTH = "unit", UNIT_MAXHEALTH = "unit", UNIT_CONNECTION = "unit", PLAYER_FLAGS_CHANGED = true}, method = "UpdateHealth"})
--- Raid target, leader, assistant, master looter, main assist, main tank and combat icons (conf.icons spots)
+-- Raid target, leader, assistant, master looter, main assist, main tank, role and combat icons (conf.icons spots)
 Define("statusIcons",	{events = {RAID_TARGET_UPDATE = true, PARTY_LEADER_CHANGED = true, PARTY_LOOT_METHOD_CHANGED = true,
-		GROUP_ROSTER_UPDATE = true, UNIT_FLAGS = "unit", PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true},
+		GROUP_ROSTER_UPDATE = true, PLAYER_ROLES_ASSIGNED = true, UNIT_FLAGS = "unit", PLAYER_REGEN_ENABLED = true,
+		PLAYER_REGEN_DISABLED = true},
 	method = "UpdateStatusIcons",
 	init = function(self) self:CreateStatusIcons() end,
 	apply = function(self) self.statusIcons.dirty = true end})
-Define("role",		{events = {GROUP_ROSTER_UPDATE = true, PLAYER_ROLES_ASSIGNED = true}, method = "UpdateRole", deferrable = true})
 Define("pvp",		{events = {UNIT_FACTION = "unit", UNIT_FLAGS = "unit", PLAYER_FLAGS_CHANGED = true}, method = "UpdatePvP"})
 Define("combat",	{events = {UNIT_FLAGS = "unit", PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true}, method = "UpdateCombat"})
 Define("threat",	{events = {UNIT_THREAT_LIST_UPDATE = "unit", UNIT_THREAT_SITUATION_UPDATE = "unit", PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true}, method = "UpdateThreat"})
@@ -876,7 +876,7 @@ end
 ------------------------------------------------------------------------------
 -- Status icons
 ------------------------------------------------------------------------------
--- The raid target, group leader, raid assistant, master looter, main assist, main tank and combat icons sit
+-- The raid target, group leader, raid assistant, master looter, main assist, main tank, role and combat icons sit
 -- on a layer above the frame's parts, each on the spot its setting names (conf.icons, XPerl_StatusIconSpots;
 -- "NONE" hides it). Icons sharing a spot line up left to right in XPerl_StatusIcons order: from the frame's
 -- left or right side, or centred on the spot. The top and bottom rows straddle the frame's edge, the middle
@@ -894,7 +894,22 @@ local statusTextures = {
 	mainAssist	= "Interface\\GroupFrame\\UI-Group-MainAssistIcon",
 	mainTank	= "Interface\\GroupFrame\\UI-Group-MainTankIcon",
 	combat		= "Interface\\CharacterFrame\\UI-StateIcon",
+	-- role: one of roleTextures or oldRoleTextures, set by UpdateStatusIcons
 }
+local roleTextures = {
+	TANK = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleTank",
+	HEALER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleHealer",
+	DAMAGER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleDamage",
+}
+local oldRoleTextures = {
+	TANK = "Interface\\GroupFrame\\UI-Group-MainTankIcon",
+	HEALER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleHealer_old",
+	DAMAGER = "Interface\\GroupFrame\\UI-Group-MainAssistIcon",
+}
+-- Role -> the raid role icon that says the same (the old role style even draws them alike): while that one
+-- shows, the role icon doesn't
+local roleRaidIcon = {TANK = "mainTank", DAMAGER = "mainAssist"}
+local ROLE_ICON_SIZE = 16		-- the role icon's art is round, so it keeps this size beside smaller status icons
 -- UI-StateIcon's resting and combat cells pad their glyphs; these squares crop to the art so it fills the
 -- icon like the other status textures do
 local stateIconCoords = {
@@ -916,7 +931,8 @@ local spotRow = {
 local STATUS_ICON_GAP = 1		-- between the icons of a row
 local STATUS_ICON_INSET = 2		-- between a row and the frame's side, unless the type sets statusIconInset
 
--- CreateStatusIcons: the layer and its icons, statusIconSize square (16 unless the type sets it)
+-- CreateStatusIcons: the layer and its icons, statusIconSize square (16 unless the type sets it), the role
+-- icon ROLE_ICON_SIZE
 function UF:CreateStatusIcons()
 	local layer = CreateFrame("Frame", nil, self)
 	layer:SetAllPoints()
@@ -930,6 +946,7 @@ function UF:CreateStatusIcons()
 		icon:Hide()
 		icons[key] = icon
 	end
+	icons.role:SetSize(ROLE_ICON_SIZE, ROLE_ICON_SIZE)
 	icons.combat:SetTexCoord(unpack(stateIconCoords.combat))
 	self.statusIcons = {layer = layer, icons = icons, want = {}, shown = {}, combatState = "combat", dirty = true}
 end
@@ -937,6 +954,11 @@ end
 -- StatusIconSpots: the frame's status icon settings, {[icon key] = spot}
 function UF:StatusIconSpots()
 	return self.conf.icons
+end
+
+-- ShowsRole: whether the frame shows the assigned role icon at all (besides its spot)
+function UF:ShowsRole()
+	return true
 end
 
 -- IsMasterLooter(unit)
@@ -986,6 +1008,20 @@ function UF:UpdateStatusIcons()
 	want.mainAssist = raidRole == "MAINASSIST"
 	want.mainTank = raidRole == "MAINTANK"
 
+	-- The assigned role (TANK/HEALER/DAMAGER, nil while secret). Groups keep roles wherever they are now (as the
+	-- raid frames and the client's own party frames show them), so it isn't limited to dungeons.
+	local role = exists and self:ShowsRole() and Plain(UnitGroupRolesAssigned(unit))
+	local roleTexture = role and (conf.xperlOldroleicons and oldRoleTextures or roleTextures)[role]
+	local same = roleTexture and roleRaidIcon[role]
+	if (same and want[same] and spotAlign[spots[same]]) then
+		roleTexture = nil
+	end
+	if (roleTexture and si.roleTexture ~= roleTexture) then
+		si.roleTexture = roleTexture
+		icons.role:SetTexture(roleTexture)
+	end
+	want.role = roleTexture and true or false
+
 	-- Out of combat the player frame (showResting) shows whether the player is resting
 	local combat = exists and Plain(UnitAffectingCombat(unit))
 	local resting = not combat and self.showResting and IsResting()
@@ -1014,73 +1050,41 @@ function UF:UpdateStatusIcons()
 	end
 end
 
--- PlaceStatusIcons: lines up the shown icons on their spots
+-- PlaceStatusIcons: lines up the shown icons on their spots, STATUS_ICON_GAP apart whatever their sizes. Each
+-- icon's left end is placed, its middle on the row's edge or middle.
 function UF:PlaceStatusIcons()
 	local si, spots = self.statusIcons, self:StatusIconSpots()
 	local layer, icons, shown = si.layer, si.icons, si.shown
-	local step = (self.statusIconSize or 16) + STATUS_ICON_GAP
 	local inset = self.statusIconInset or STATUS_ICON_INSET
 	for _, spot in ipairs(XPerl_StatusIconSpots) do
-		local count = 0
+		local width = -STATUS_ICON_GAP
 		for i = 1, #statusOrder do
 			local key = statusOrder[i]
 			if (shown[key] and spots[key] == spot) then
-				count = count + 1
+				width = width + icons[key]:GetWidth() + STATUS_ICON_GAP
 			end
 		end
-		if (count > 0) then
+		if (width > 0) then
 			local relative = si[spotRow[spot]] or layer
 			local align = spotAlign[spot]
 			local x
 			if (align == "LEFT") then
 				x = inset
 			elseif (align == "RIGHT") then
-				x = -inset - (count - 1) * step
+				x = -inset - width
 			else
-				x = (1 - count) * step / 2
+				x = -width / 2
 			end
 			for i = 1, #statusOrder do
 				local key = statusOrder[i]
 				if (shown[key] and spots[key] == spot) then
 					local icon = icons[key]
 					icon:ClearAllPoints()
-					icon:SetPoint(align, relative, spot, x, 0)
-					x = x + step
+					icon:SetPoint("LEFT", relative, spot, x, 0)
+					x = x + icon:GetWidth() + STATUS_ICON_GAP
 				end
 			end
 		end
-	end
-end
-
-local roleTextures = {
-	TANK = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleTank",
-	HEALER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleHealer",
-	DAMAGER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleDamage",
-}
-local oldRoleTextures = {
-	TANK = "Interface\\GroupFrame\\UI-Group-MainTankIcon",
-	HEALER = "Interface\\Addons\\XPerl\\Images\\XPerl_RoleHealer_old",
-	DAMAGER = "Interface\\GroupFrame\\UI-Group-MainAssistIcon",
-}
-
--- XPerl_UnitFrame_RoleTexture(role)
--- Icon texture for an assigned role (TANK/HEALER/DAMAGER, conf.xperlOldroleicons style), or nil for none
--- or a restricted (secret) role
-function XPerl_UnitFrame_RoleTexture(role)
-	role = Plain(role)
-	return role and (conf.xperlOldroleicons and oldRoleTextures or roleTextures)[role]
-end
-
--- UpdateRole: the assigned role icon. Groups keep roles wherever they are now (as the raid frames and the
--- client's own party frames show them), so it isn't limited to dungeons.
-function UF:UpdateRole()
-	local icon = self.nameFrame.roleIcon
-	local texture = XPerl_UnitFrame_RoleTexture(UnitGroupRolesAssigned(self.partyid))
-	if (texture) then
-		icon:SetTexture(texture)
-		icon:Show()
-	else
-		icon:Hide()
 	end
 end
 

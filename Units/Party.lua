@@ -341,7 +341,7 @@ end
 
 XPerl_PartyFrameMixin = {
 	elementList = {
-		"highlight", "partyRoster", "portrait", "name", "level", "classIcon", "power", "health", "role",
+		"highlight", "partyRoster", "portrait", "name", "level", "classIcon", "power", "health",
 		"statusIcons", "pvp", "combat", "partyPhase", "threat", "partyThreat", "partyTarget", "partyPet", "range",
 		"readyCheck", "healPrediction", "combatFeedback", "auras", "castBar",
 	},

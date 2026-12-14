@@ -919,19 +919,14 @@ local function ManaEnabled(self)
 	return self.conf.mana
 end
 
-local function RoleIconsEnabled(self)
-	return self.conf.role_icons
-end
-
 Define("raidPower",	{events = {UNIT_POWER_FREQUENT = "unit", UNIT_MAXPOWER = "unit", UNIT_DISPLAYPOWER = "unit"}, method = "UpdatePower", enabled = ManaEnabled})
-Define("raidRole",	{events = {GROUP_ROSTER_UPDATE = true, PLAYER_ROLES_ASSIGNED = true}, method = "UpdateRole", enabled = RoleIconsEnabled})
 -- Shared with the raid pets: a roster change can put somebody else behind the same unit token
 Define("groupRoster",	{events = {GROUP_ROSTER_UPDATE = true}, method = "OnRosterChanged", full = false})
 -- Any resurrection cast on the member, whatever the resser targets (mouseover, click casting, Mass Resurrection)
 Define("raidResurrect",	{events = {INCOMING_RESURRECT_CHANGED = "unit"}, method = "UpdateHealth", full = false})
 
 XPerl_RaidFrameMixin = {
-	elementList = {"raidPower", "raidRole", "health", "name", "combat", "readyCheck", "statusIcons", "auras",
+	elementList = {"raidPower", "health", "name", "combat", "readyCheck", "statusIcons", "auras",
 		"range", "highlight", "healPrediction", "combatFeedback", "groupRoster", "raidResurrect"},
 	flashFrameKeys = {"nameFrame", "statsFrame"},
 	auraSetup = {single = true, raid = true, crop = true},
@@ -944,9 +939,6 @@ XPerl_RaidFrameMixin = {
 }
 local R = XPerl_RaidFrameMixin
 
-local ROLE_ICON_SIZE = 16
-local ROLE_ICON_INSET = R.statusIconInset	-- from the frame's right side, as the status icons' rows
-
 -- InitType: the name frame's text and icons in the compact layout
 function R:InitType()
 	local nf = self.nameFrame
@@ -957,30 +949,12 @@ function R:InitType()
 	nf.warningIcon:SetSize(24, 24)
 	nf.warningIcon:ClearAllPoints()
 	nf.warningIcon:SetPoint("TOP", 0, 2)
-	-- On the top edge at the right end, inset like the status icons of the top row (UnitFrame.lua): raid
-	-- columns can touch, so nothing reaches past the frame's side onto the next one. PlaceStatusIcons moves it
-	-- aside for the icons on the top right.
-	nf.roleIcon:SetSize(ROLE_ICON_SIZE, ROLE_ICON_SIZE)
-	nf.roleIcon:ClearAllPoints()
-	nf.roleIcon:SetPoint("RIGHT", nf, "TOPRIGHT", -ROLE_ICON_INSET, 0)
 	self.layoutDeferred = function() self:ApplyLayout() end
 end
 
--- PlaceStatusIcons: the role icon keeps the top right corner until status icons take that spot (the combat
--- icon by default), then sits 1px left of the left-most of them; they line up in XPerl_StatusIcons order
-function R:PlaceStatusIcons()
-	UF.PlaceStatusIcons(self)
-	local si, spots = self.statusIcons, self:StatusIconSpots()
-	local nf = self.nameFrame
-	local role = nf.roleIcon
-	role:ClearAllPoints()
-	for _, key in ipairs(XPerl_StatusIcons) do
-		if (si.shown[key] and spots[key] == "TOPRIGHT") then
-			role:SetPoint("RIGHT", si.icons[key], "LEFT", -1, 0)
-			return
-		end
-	end
-	role:SetPoint("RIGHT", nf, "TOPRIGHT", -ROLE_ICON_INSET, 0)
+-- ShowsRole: raid.role_icons
+function R:ShowsRole()
+	return self.conf.role_icons
 end
 
 -- CreateManaBar: raid buttons get their mana bar when raid.mana is first switched on
@@ -1036,9 +1010,6 @@ function R:ApplySettings()
 		return
 	end
 	self:ApplyLayout()
-	if (not c.role_icons) then
-		self.nameFrame.roleIcon:Hide()
-	end
 	self:ApplyElements()
 	self:PlaceAuras()
 	self:ConfigureAuras()
@@ -1074,18 +1045,6 @@ function R:UpdateName()
 	local unit, text = self.partyid, self.nameFrame.text
 	text:SetText(XPerlAPI.UnitDisplayName(unit))
 	XPerl_ColourFriendlyUnit(text, unit)
-end
-
--- UpdateRole: assigned role icon (raid.role_icons)
-function R:UpdateRole()
-	local icon = self.nameFrame.roleIcon
-	local texture = XPerl_UnitFrame_RoleTexture(UnitGroupRolesAssigned(self.partyid))
-	if (texture) then
-		icon:SetTexture(texture)
-		icon:Show()
-	else
-		icon:Hide()
-	end
 end
 
 -- UpdateRange: spell range fade with the raid frame rules (rangeFinder.raidOnly)

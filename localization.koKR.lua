@@ -160,6 +160,8 @@ if (GetLocale() == "koKR") then
 	XPERL_EDITMODE_ICON_MAINASSIST_DESC	= "공격대 지원 공격 전담 아이콘이 표시될 위치. 같은 위치의 아이콘은 이 목록 순서대로 나열됩니다"
 	XPERL_EDITMODE_ICON_MAINTANK	= "방어 전담"
 	XPERL_EDITMODE_ICON_MAINTANK_DESC	= "공격대 방어 전담 아이콘이 표시될 위치. 같은 위치의 아이콘은 이 목록 순서대로 나열됩니다"
+	XPERL_EDITMODE_ICON_ROLE	= "역할"
+	XPERL_EDITMODE_ICON_ROLE_DESC	= "지정된 역할(방어 전담, 치유 전담, 공격 전담) 아이콘이 표시될 위치. 방어 전담 또는 지원 공격 전담 아이콘이 같은 역할을 표시하는 동안에는 숨겨집니다. 같은 위치의 아이콘은 이 목록 순서대로 나열됩니다"
 	XPERL_EDITMODE_ICON_COMBAT	= "전투 중"
 	XPERL_EDITMODE_ICON_COMBAT_DESC	= "유닛이 전투 중일 때 교차한 검이 표시될 위치 (플레이어 프레임은 비전투 시 휴식 표시). 같은 위치의 아이콘은 이 목록 순서대로 나열됩니다"
 	XPERL_EDITMODE_SPOT_NONE	= "숨김"

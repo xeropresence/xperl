@@ -15,7 +15,7 @@ local UnitName = UnitName
 XPerl_TargetFrameMixin = {
 	elementList = {
 		"highlight", "targetChanged", "focusChanged", "name", "classification", "level", "targetType", "power",
-		"health", "combat", "threat", "statusIcons", "role", "combo", "portrait", "range", "auras", "pvp",
+		"health", "combat", "threat", "statusIcons", "combo", "portrait", "range", "auras", "pvp",
 		"healPrediction", "combatFeedback", "castBar", "petBattle", "targetTalents", "assistCounter",
 	},
 	perlFrameKeys = {"nameFrame", "statsFrame", "levelFrame", "portraitFrame", "creatureTypeFrame", "bossFrame", "cpFrame", "assistCounter"},
@@ -108,7 +108,7 @@ function T:OnUnitChanged(event)
 	self:UnitChanged()
 end
 
--- UpdateDisplay: with conf.defer the slow parts (portrait, role icon, combo points) wait for the next tick
+-- UpdateDisplay: with conf.defer the slow parts (portrait, combo points) wait for the next tick
 function T:UpdateDisplay()
 	if (not UnitExists(self.partyid)) then
 		return
@@ -130,7 +130,6 @@ function T:OnTick()
 	UF.OnTick(self)
 	if (self.deferring) then
 		self.deferring = nil
-		self:UpdateRole()
 		self:UpdateCombo()
 		self:UpdatePortrait()
 	end

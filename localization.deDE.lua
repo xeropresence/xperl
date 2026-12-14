@@ -173,6 +173,8 @@ if (GetLocale() == "deDE") then
 	XPERL_EDITMODE_ICON_MAINASSIST_DESC		= "Wo das Symbol des Hauptassistenten des Schlachtzugs erscheint. Symbole auf derselben Stelle reihen sich in der Reihenfolge dieser Liste auf"
 	XPERL_EDITMODE_ICON_MAINTANK				= "Haupttank"
 	XPERL_EDITMODE_ICON_MAINTANK_DESC		= "Wo das Symbol des Haupttanks des Schlachtzugs erscheint. Symbole auf derselben Stelle reihen sich in der Reihenfolge dieser Liste auf"
+	XPERL_EDITMODE_ICON_ROLE				= "Rolle"
+	XPERL_EDITMODE_ICON_ROLE_DESC			= "Wo das Symbol der zugewiesenen Rolle (Tank, Heiler, Schaden) erscheint. Es bleibt verborgen, solange das Haupttank- oder Hauptassistent-Symbol dieselbe Rolle zeigt. Symbole auf derselben Stelle reihen sich in der Reihenfolge dieser Liste auf"
 	XPERL_EDITMODE_ICON_COMBAT				= "Im Kampf"
 	XPERL_EDITMODE_ICON_COMBAT_DESC			= "Wo die gekreuzten Schwerter erscheinen, solange die Einheit im Kampf ist (das Spielerfenster zeigt dort au\195\159erhalb des Kampfes das Ausruhen). Symbole auf derselben Stelle reihen sich in der Reihenfolge dieser Liste auf"
 	XPERL_EDITMODE_SPOT_NONE					= "Ausgeblendet"

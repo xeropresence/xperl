@@ -173,6 +173,8 @@ if (GetLocale() == "esES" or GetLocale() == "esMX") then
 	XPERL_EDITMODE_ICON_MAINASSIST_DESC		= "D\195\179nde aparece el icono del ayudante principal de la banda. Los iconos que comparten posici\195\179n se alinean en el orden de esta lista"
 	XPERL_EDITMODE_ICON_MAINTANK			= "Tanque principal"
 	XPERL_EDITMODE_ICON_MAINTANK_DESC		= "D\195\179nde aparece el icono del tanque principal de la banda. Los iconos que comparten posici\195\179n se alinean en el orden de esta lista"
+	XPERL_EDITMODE_ICON_ROLE				= "Rol"
+	XPERL_EDITMODE_ICON_ROLE_DESC			= "D\195\179nde aparece el icono del rol asignado (tanque, sanador, da\195\177o). Se oculta mientras el icono de tanque principal o de asistente principal muestra el mismo rol. Los iconos que comparten posici\195\179n se alinean en el orden de esta lista"
 	XPERL_EDITMODE_ICON_COMBAT				= "En combate"
 	XPERL_EDITMODE_ICON_COMBAT_DESC			= "D\195\179nde aparecen las espadas cruzadas mientras la unidad est\195\161 en combate (fuera de combate el marco del jugador muestra ah\195\173 el descanso). Los iconos que comparten posici\195\179n se alinean en el orden de esta lista"
 	XPERL_EDITMODE_SPOT_NONE				= "Oculto"
