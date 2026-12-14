@@ -544,7 +544,43 @@ local resSpells = XPerlAPI.SpellNameMap({
 	[7328] = true,			-- Redemption
 	[50769] = true,			-- Revive
 	[83968] = true,			-- Mass Resurrection
+	[115178] = true,		-- Resuscitate
+	[361227] = true,		-- Return
+	[61999] = true,			-- Raise Ally
+	[20707] = true,			-- Soulstone
+	[212036] = true,		-- Mass Resurrection
+	[212040] = true,		-- Revitalize
+	[212048] = true,		-- Ancestral Vision
+	[212051] = true,		-- Reawaken
+	[212056] = true,		-- Absolution
+	[361178] = true,		-- Mass Return
 })
+
+-- Resurrections cast without targeting the dead member are only seen through the client's incoming resurrection,
+-- which ends the same way for finished and stopped casts. It counts as finished when a group member's
+-- resurrection spell succeeds within RES_MATCH_TIME of it, in either order.
+local RES_MATCH_TIME = 1
+local incomingRes = {}		-- [member's name] = true while a resurrection is being cast on them
+local resEnded = {}		-- [member's name] = GetTime() their incoming resurrection ended, waiting for a success
+local resSucceeded		-- GetTime() a group member's resurrection spell last succeeded
+local resCountedAt = {}		-- [member's name] = GetTime() their last resurrection was counted
+
+-- MarkRessed(name): the member was resurrected and can accept it. A resser targeting the member and the incoming
+-- resurrection report the same cast, so the second report within RES_MATCH_TIME isn't counted again.
+local function MarkRessed(name)
+	local entry = XPerl_Roster[name]
+	if (not entry) then
+		return
+	end
+	local now = GetTime()
+	local counted = resCountedAt[name]
+	if (not counted or now - counted >= RES_MATCH_TIME) then
+		resCountedAt[name] = now
+		entry.ressed = 1
+		entry.resCount = (entry.resCount or 0) + 1
+	end
+	UpdateUnitByName(name)
+end
 
 -- SetResStatus(resser, target, ignoreCounter)
 -- With a target: resser started resurrecting target. Without: resser's cast ended (counted as a
@@ -559,13 +595,12 @@ local function SetResStatus(resser, target, ignoreCounter)
 		ResArray[resser] = nil
 	end
 
-	local entry = target and XPerl_Roster[target]
-	if (entry) then
+	if (target and XPerl_Roster[target]) then
 		if (ended and not ignoreCounter) then
-			entry.ressed = 1
-			entry.resCount = (entry.resCount or 0) + 1
+			MarkRessed(target)
+		else
+			UpdateUnitByName(target)
 		end
-		UpdateUnitByName(target)
 	end
 end
 
@@ -741,6 +776,51 @@ function events:UNIT_SPELLCAST_FAILED(unit)
 	end
 end
 events.UNIT_SPELLCAST_INTERRUPTED = events.UNIT_SPELLCAST_FAILED
+
+-- A group member's resurrection spell succeeded: finishes the incoming resurrections that just ended
+function events:UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
+	if (issecretvalue(unit) or issecretvalue(spellID)
+		or not (unit == "player" or strmatch(unit, "^party%d$") or strmatch(unit, "^raid%d+$"))
+		or not resSpells[C_Spell.GetSpellName(spellID)]) then
+		return
+	end
+	local now = GetTime()
+	resSucceeded = now
+	for name, ended in pairs(resEnded) do
+		if (now - ended < RES_MATCH_TIME) then
+			MarkRessed(name)
+		end
+	end
+	wipe(resEnded)
+end
+
+if (UnitHasIncomingResurrection) then
+	function events:INCOMING_RESURRECT_CHANGED(unit)
+		if (issecretvalue(unit)) then
+			return
+		end
+		local name = RosterName(unit)
+		if (not name or not XPerl_Roster[name]) then
+			return
+		end
+		local incoming = UnitHasIncomingResurrection(unit)
+		if (issecretvalue(incoming)) then
+			return
+		end
+		if (incoming) then
+			incomingRes[name] = true
+			resEnded[name] = nil
+		elseif (incomingRes[name]) then
+			incomingRes[name] = nil
+			local now = GetTime()
+			if (resSucceeded and now - resSucceeded < RES_MATCH_TIME) then
+				MarkRessed(name)
+			else
+				resEnded[name] = now
+			end
+		end
+	end
+end
 
 eventFrame:SetScript("OnEvent", function(self, event, ...)
 	events[event](self, ...)
