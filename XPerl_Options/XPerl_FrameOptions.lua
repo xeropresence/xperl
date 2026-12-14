@@ -1719,7 +1719,7 @@ function XPerl_Raid_AlignLeft()
 end
 
 -- XPerl_Raid_ArrangeGrid(gap)
--- Puts the 13 raid groups in rows of four from group 1's spot, as many rows deep as it takes, `gap` apart (the
+-- Puts the raid groups (a title per class column) in rows of four from group 1's spot, as many rows deep as it takes, `gap` apart (the
 -- Spacing value, at least 0). Columns are as wide as the widest group and each row as tall as its tallest
 -- group, measured by the groups' placeholders (five buttons; a class column as many as its class has).
 local GRID_COLUMNS = 4

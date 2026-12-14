@@ -974,9 +974,15 @@ function XPerl_SetClassIcon(texture, class, classID)
 end
 
 -- Raid class columns
--- When the raid frames sort by class there's one column (XPerl_Raid_GrpN) per playable class. This is
--- the default order; Demon Hunter and Evoker came after the original eleven.
-local defaultRaidClasses = {"WARRIOR", "DEATHKNIGHT", "ROGUE", "HUNTER", "MAGE", "WARLOCK", "PRIEST", "DRUID", "SHAMAN", "PALADIN", "MONK", "DEMONHUNTER", "EVOKER"}
+-- When the raid frames sort by class there's one column (XPerl_Raid_GrpN) per class the client has
+-- (Classic clients lack the later ones, and name only theirs in LOCALIZED_CLASS_NAMES_MALE). This is the
+-- default order; Demon Hunter and Evoker came after the original eleven.
+local defaultRaidClasses = {}
+for _, class in ipairs({"WARRIOR", "DEATHKNIGHT", "ROGUE", "HUNTER", "MAGE", "WARLOCK", "PRIEST", "DRUID", "SHAMAN", "PALADIN", "MONK", "DEMONHUNTER", "EVOKER"}) do
+	if (LOCALIZED_CLASS_NAMES_MALE[class]) then
+		tinsert(defaultRaidClasses, class)
+	end
+end
 XPERL_RAID_CLASS_COUNT = #defaultRaidClasses
 
 -- XPerl_DefaultRaidClasses
@@ -990,7 +996,7 @@ end
 
 -- XPerl_ValidateRaidClasses
 -- Makes raid.class list every playable class exactly once, keeping the user's order and choices.
--- Lists saved before a class existed get it added, enabled, at the end.
+-- Lists saved before a class existed get it added, enabled, at the end; classes the client lacks go.
 function XPerl_ValidateRaidClasses(raid)
 	local known, seen, list = {}, {}, {}
 	for i, class in ipairs(defaultRaidClasses) do

@@ -368,7 +368,7 @@ function Raid.LayoutPlaceholder(title, rows, buttonHeight, show, mouse)
 	PlaceSelection(title, anchor)
 end
 
--- RefreshTitles: texts, colours and placeholders. The Edit Mode / unlocked preview shows all 13 titles, the ones
+-- RefreshTitles: texts, colours and placeholders. The Edit Mode / unlocked preview shows every title, the ones
 -- the sort mode doesn't use too, so they can be placed before a sort mode with more columns uses them (as the
 -- unlocked frames always did). Not protected.
 local function RefreshTitles()

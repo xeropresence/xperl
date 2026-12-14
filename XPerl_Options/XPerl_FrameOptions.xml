@@ -1232,9 +1232,17 @@
 		</Frames>
 	</Frame>
 
-	<!-- 20 high (with slightly smaller controls) so the 13 class rows take no more room than 11 rows of 24 did -->
+	<!-- 20 high (with slightly smaller controls) so the 13 class rows take no more room than 11 rows of 24 did.
+	     Rows past XPERL_RAID_CLASS_COUNT (classes the client lacks) stay hidden. -->
 	<Frame name="XPerl_OptClassSelTemplate" virtual="true">
 		<Size><AbsDimension x="160" y="20"/></Size>
+		<Scripts>
+			<OnLoad>
+				if (self:GetID() > XPERL_RAID_CLASS_COUNT) then
+					self:Hide()
+				end
+			</OnLoad>
+		</Scripts>
 		<Frames>
 			<CheckButton name="$parent_Enable" inherits="XPerlCheckButtonTemplate">
 				<Size><AbsDimension x="26" y="26"/></Size>
