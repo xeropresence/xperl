@@ -2064,9 +2064,11 @@ end
 
 -- Auras_OutOfSight(auras, unit)
 -- Whether the rows can't tell the unit's own auras from everybody else's (see the top of this section).
--- Raid rows don't split by caster in the first place.
+-- Raid rows only go by caster while one is set to own-only.
 local function Auras_OutOfSight(auras, unit)
-	return not auras.setup.single and UnitExists(unit) and not UnitIsVisible(unit)
+	local opts = auras.opts
+	local byCaster = not auras.setup.single or (opts and (opts.buffs.onlyMine or opts.debuffs.onlyMine))
+	return byCaster and UnitExists(unit) and not UnitIsVisible(unit) and true or false
 end
 
 -- Auras_Candidates(kind, key, exclude)
@@ -2103,14 +2105,16 @@ local function Auras_ApplyFilters(self)
 			local container = auras[kind]
 			local base, raid, onlyMine
 			if (kind == "buffs") then
-				-- Castable-only applies to any unit, own-only to friendly ones (we're not likely to buff enemies)
-				base, raid, onlyMine = "HELPFUL", Auras_On(row.castable), row.onlyMine and not hostile
+				base, raid, onlyMine = "HELPFUL", Auras_On(row.castable), row.onlyMine
 			else
-				-- Curable-only applies to friendly units, own-only to hostile ones
-				base, raid, onlyMine = "HARMFUL", Auras_On(row.curable) and not hostile, row.onlyMine and hostile
+				-- Curable-only applies to friendly units
+				base, raid, onlyMine = "HARMFUL", Auras_On(row.curable) and not hostile, row.onlyMine
 			end
 			local suffix = raid and "|RAID" or ""
 			local maxCount = auras.maxCount[kind]
+			-- A single group's own-only: the group itself takes the PLAYER filter
+			local own = onlyMine and "|PLAYER" or ""
+			local hidden = onlyMine and outOfSight
 
 			local exclude
 			if (kind == "debuffs") then
@@ -2126,11 +2130,11 @@ local function Auras_ApplyFilters(self)
 
 			for key in pairs(auras.style[kind]) do
 				if (key == "all") then
-					container:SetAuraGroupFilterString(key, base..suffix)
-					container:SetAuraGroupMaxFrameCount(key, maxCount)
+					container:SetAuraGroupFilterString(key, base..own..suffix)
+					container:SetAuraGroupMaxFrameCount(key, hidden and 0 or maxCount)
 				elseif (key == "allProc") then
-					container:SetAuraGroupFilterString(key, base)
-					container:SetAuraGroupMaxFrameCount(key, procCount)
+					container:SetAuraGroupFilterString(key, base..own)
+					container:SetAuraGroupMaxFrameCount(key, hidden and 0 or procCount)
 				elseif (key == "mine") then
 					container:SetAuraGroupFilterString(key, base.."|PLAYER"..suffix)
 					container:SetAuraGroupMaxFrameCount(key, outOfSight and 0 or maxCount)
@@ -2139,7 +2143,7 @@ local function Auras_ApplyFilters(self)
 					container:SetAuraGroupMaxFrameCount(key, outOfSight and 0 or procCount)
 				elseif (key == "steal") then
 					container:SetAuraGroupFilterString(key, base..others..suffix)
-					container:SetAuraGroupMaxFrameCount(key, maxCount)
+					container:SetAuraGroupMaxFrameCount(key, onlyMine and 0 or maxCount)
 				elseif (key == "otherProc") then
 					container:SetAuraGroupFilterString(key, base..others)
 					container:SetAuraGroupMaxFrameCount(key, onlyMine and 0 or procCount)
@@ -2250,6 +2254,7 @@ end
 function XPerl_Auras_Configure(self, opts)
 	local auras = self.auras
 	auras.opts = opts
+	auras.outOfSight = Auras_OutOfSight(auras, auras.unit)
 	Auras_ConfigureRow(self, "buffs")
 	Auras_ConfigureRow(self, "debuffs")
 	Auras_ApplyFilters(self)

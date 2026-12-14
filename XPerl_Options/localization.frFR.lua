@@ -129,7 +129,7 @@ if (GetLocale() == "frFR") then
         XPERL_CONF_AURA_CURABLE				= "Soignables seulement"
         XPERL_CONF_AURA_CURABLE_DESC			= "Affiche seulement les debuffs que vous pouvez soigner, sur les unit\195\169s amies"
         XPERL_CONF_AURA_ONLYMINE			= "Les miens seulement"
-        XPERL_CONF_AURA_ONLYMINE_DESC			= "Affiche seulement ceux que vous avez lanc\195\169s : vos buffs sur les unit\195\169s amies, vos debuffs sur les ennemis"
+        XPERL_CONF_AURA_ONLYMINE_DESC			= "Affiche seulement ceux que vous avez lanc\195\169s"
         XPERL_CONF_AURA_BIG				= "Les miens en grand"
         XPERL_CONF_AURA_BIG_DESC			= "Affiche ceux que vous avez lanc\195\169s avec des ic\195\180nes de taille double"
         XPERL_CONF_AURA_WRAP				= "Renvoi \195\160 la ligne"

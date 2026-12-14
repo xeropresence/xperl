@@ -1269,6 +1269,7 @@ local function RaidAuraRow(set, filter)
 	-- The column beside a frame without a mana bar is shorter, so it holds fewer icons
 	local row = {enable = set.enable, size = 10, max = (set.right and not rconf.mana) and 6 or 8}
 	row[filter] = set[filter]
+	row.onlyMine = set.onlyMine
 	if (set.right) then
 		row.vertical = true
 		row.above = true

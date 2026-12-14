@@ -94,6 +94,8 @@ One download covers both clients; each client loads its own TOC.
   "Buffs" and "Debuffs" groups of a frame's Edit Mode dialog.
   Settings from older versions, where the debuffs followed most of the buff row's
   settings, are carried over so the frames look as before.
+- "Only Mine" limits a row to the auras you cast, whoever the unit is: on the player, pet,
+  party and raid frames too, and on a friend or an enemy alike.
 - The cooldown indicator and the countdown are set for buffs and for debuffs separately,
   for every frame (Options → Auras → "All Frames").
 - "Countdown" shows bare seconds on aura icons, with tenths in the final second;

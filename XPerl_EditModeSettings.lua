@@ -396,7 +396,7 @@ function specs.player(s)
 	s:Group("XPERL_EDITMODE_GROUP_ICONS")
 	s:StatusIcons("icons")
 
-	s:Auras({"enable", "above", "wrap", "hideBlizzard", "cooldown", "size", "rows", "count"})
+	s:Auras({"enable", "onlyMine", "above", "wrap", "hideBlizzard", "cooldown", "size", "rows", "count"})
 
 	s:Group(P.."CLASSRESOURCES")
 	s:Check("showRunes", P.."SHOW_RUNES")
@@ -452,7 +452,7 @@ function specs.pet(s)
 	s:Check("castBar.enable", P.."CASTBAR")
 	s:Check("castBar.inside", "XPERL_CONF_CAST_TIME_INSIDE")
 
-	s:Auras({"enable", "filter", "above", "big", "wrap", "size", "rows"})
+	s:Auras({"enable", "filter", "onlyMine", "above", "big", "wrap", "size", "rows"})
 end
 
 local function TargetLike(s, P, isTarget)
@@ -602,8 +602,7 @@ function specs.party(s)
 	s:Slider("target.size", P.."TARGETSIZE", 66, 200)
 	s:StatusIcons("target.icons")
 
-	-- Party members are friendly: own-only debuffs are for enemies
-	s:Auras({"enable", "filter", "buffs:onlyMine", "big", "wrap", "beside", "size", "rows"})
+	s:Auras({"enable", "filter", "onlyMine", "big", "wrap", "beside", "size", "rows"})
 
 	s:Group("XPERL_EDITMODE_GROUP_PARTYPETS")
 	s:Section("partypet")
@@ -613,7 +612,7 @@ function specs.party(s)
 	s:Check("name", P.."PETNAME")
 	s:Check("level", P.."PETLEVEL")
 	s:Check("mana", P.."PETMANA")
-	s:Auras({"enable", "filter", "size"}, true, {5, 20})
+	s:Auras({"enable", "filter", "onlyMine", "size"}, true, {5, 20})
 	s:StatusIcons("icons")
 end
 
@@ -642,7 +641,7 @@ function specs.raid(s)
 	s:Group("XPERL_EDITMODE_GROUP_ICONS")
 	s:StatusIcons("icons")
 
-	s:Auras({"enable", "filter", "right", "inside"})
+	s:Auras({"enable", "filter", "onlyMine", "right", "inside"})
 
 	s:Group("XPERL_EDITMODE_GROUP_SORTING")
 	s:Check("sortByClass", P.."SORTBYCLASS")
@@ -675,8 +674,8 @@ local function Stack(s)
 	})
 end
 
--- Buff and debuff rows of hostile units (boss, arena): own buffs and the castable and curable filters don't
--- apply to them
+-- Buff and debuff rows of hostile units (boss, arena): own-only buffs and the castable and curable filters
+-- don't apply to them
 local function HostileAuras(s)
 	s:Auras({"enable", "buffs:bigStealable", "debuffs:onlyMine", "debuffs:big", "wrap", "above", "size", "rows"})
 end
