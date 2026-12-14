@@ -646,56 +646,47 @@ function P:UpdateRange()
 	end
 end
 
--- PlaceAuras: buffs below the frame, from the side the frame grows from
-function P:PlaceAuras()
-	local bf = self.buffFrame
-	bf:ClearAllPoints()
-	if (self.conf.flip) then
-		bf:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", -2, 0)
+-- PlaceAuraHolder: a row's holder sits below the frame, from the side the frame grows from. A row set beside
+-- the frame has it right of the stats, or of the pet's name while the pet frame shows beside them (left of
+-- them when flipped).
+function P:PlaceAuraHolder(holder, set)
+	local flip = self.conf.flip
+	holder:ClearAllPoints()
+	if (set.beside) then
+		local anchor = self.statsFrame
+		if (self.petFrame and self.petFrame:IsVisible() and not ppconf.above) then
+			anchor = self.petFrame.nameFrame
+		end
+		if (flip) then
+			holder:SetPoint("TOPRIGHT", anchor, "TOPLEFT", 0, -4)
+		else
+			holder:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 0, -4)
+		end
+	elseif (flip) then
+		holder:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", -2, 0)
 	else
-		bf:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 2, 0)
+		holder:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 2, 0)
 	end
 end
 
--- GetAuraLineWidth: wrapped rows span the frame
-function P:GetAuraLineWidth()
-	if (self.conf.buffs.wrap) then
+-- AurasApart: one row below the frame and the other beside it
+function P:AurasApart()
+	local c = self.conf
+	return (not c.buffs.beside) ~= (not c.debuffs.beside)
+end
+
+-- GetAuraLineWidth(set): a wrapped row spans the frame, below it or beside it
+function P:GetAuraLineWidth(set)
+	if (set.wrap) then
 		return self:GetWidth()
 	end
 end
 
--- PlaceDebuffs: debuffs beside the frame rather than below the buffs: right of the stats, or of the pet's
--- name while the pet frame shows beside them (left of them when flipped)
-local function PlaceDebuffs(self, debuffs, point)
-	local anchor = self.statsFrame
-	if (self.petFrame and self.petFrame:IsVisible() and not ppconf.above) then
-		anchor = self.petFrame.nameFrame
-	end
-	if (self.conf.flip) then
-		debuffs:SetPoint(point, anchor, "TOPLEFT", 0, -4)
-	else
-		debuffs:SetPoint(point, anchor, "TOPRIGHT", 0, -4)
-	end
-end
-
--- ConfigureAuras
-function P:ConfigureAuras()
-	local c = self.conf
-	local opts = XPerl_Auras_UnitOptions(self, {flip = c.flip, lineWidth = self:GetAuraLineWidth()})
-
-	if (not c.debuffs.below) then
-		opts.placeDebuffs = PlaceDebuffs
-		if (c.debuffs.halfSize) then
-			-- "Wrap Lots" used to halve the debuffs once there were too many to fit, but aura counts are
-			-- unknowable now, so it only wraps them at the frame's width, at the set size
-			opts.debuffs = setmetatable({lineWidth = self:GetWidth()}, {__index = c.debuffs})
-		else
-			-- Beside the frame debuffs stay one line whether or not the buffs wrap
-			opts.debuffs = setmetatable({lineWidth = false}, {__index = c.debuffs})
-		end
-	end
-
-	XPerl_Auras_Configure(self, opts)
+-- AuraOptions
+function P:AuraOptions()
+	local opts = UF.AuraOptions(self)
+	opts.flip = self.conf.flip
+	return opts
 end
 
 ------------------------------------------------------------------------------
@@ -899,16 +890,24 @@ function PP:ApplyTypeSettings()
 	end
 end
 
--- OnShow / OnHide: the party frame's debuffs sit beside a pet shown beside the stats
+-- PlaceOwnerAuras: the party frame's rows set beside the frame sit beside a pet shown beside the stats
+local function PlaceOwnerAuras(self)
+	local owner = self:GetParent()
+	if (owner.auras and owner.auras.opts) then
+		owner:PlaceAuras()
+	end
+end
+
+-- OnShow / OnHide
 function PP:OnShow()
 	UF.OnShow(self)
 	self:UpdateDisplay()
-	XPerl_Auras_Arrange(self:GetParent())
+	PlaceOwnerAuras(self)
 end
 
 function PP:OnHide()
 	UF.OnHide(self)
-	XPerl_Auras_Arrange(self:GetParent())
+	PlaceOwnerAuras(self)
 end
 
 -- Drags move the party anchor
@@ -992,36 +991,39 @@ function PP:UpdateHealth()
 	end
 end
 
--- PlaceAuras: below the stats, or above the name with partypet.above, growing away from the party frame
-function PP:PlaceAuras()
-	local bf = self.buffFrame
-	bf:ClearAllPoints()
+-- PlaceAuraHolder: both rows go below the stats, or above the name with partypet.above, growing away from the
+-- party frame
+function PP:PlaceAuraHolder(holder)
+	holder:ClearAllPoints()
 	if (self.conf.above) then
 		local nf = self.nameFrame
 		if (pconf.flip) then
-			bf:SetPoint("BOTTOMRIGHT", nf, "TOPRIGHT", -5, 0)
+			holder:SetPoint("BOTTOMRIGHT", nf, "TOPRIGHT", -5, 0)
 		else
-			bf:SetPoint("BOTTOMLEFT", nf, "TOPLEFT", 5, 0)
+			holder:SetPoint("BOTTOMLEFT", nf, "TOPLEFT", 5, 0)
 		end
 	elseif (pconf.flip) then
-		bf:SetPoint("TOPRIGHT", self.statsFrame, "BOTTOMRIGHT", -5, 0)
+		holder:SetPoint("TOPRIGHT", self.statsFrame, "BOTTOMRIGHT", -5, 0)
 	else
-		bf:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", 5, 0)
+		holder:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", 5, 0)
 	end
+end
+
+-- AurasApart: never
+function PP:AurasApart()
+	return false
 end
 
 -- GetAuraLineWidth: one line
 function PP:GetAuraLineWidth()
 end
 
--- ConfigureAuras: the buffs switch covers the debuffs too; debuffs without a size of their own take the
--- buff size
-function PP:ConfigureAuras()
-	local c = self.conf
-	local opts = XPerl_Auras_UnitOptions(self, {flip = pconf.flip, above = c.above})
-	opts.debuffs = setmetatable({
-		enable = c.buffs.enable and c.debuffs.enable,
-		size = c.debuffs.size or c.buffs.size,
-	}, {__index = c.debuffs})
-	XPerl_Auras_Configure(self, opts)
+-- AuraOptions
+function PP:AuraOptions()
+	local opts = UF.AuraOptions(self)
+	local above = self.conf.above
+	opts.flip = pconf.flip
+	opts.buffs.above = above
+	opts.debuffs.above = above
+	return opts
 end

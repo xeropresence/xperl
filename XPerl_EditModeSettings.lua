@@ -5,7 +5,8 @@
 -- Settings definitions: the Edit Mode settings dialogs, one per registered frame, editing that frame's settings
 -- section of XPerlDB (the same in every layout), and the game's Settings panel (XPerl_SettingsPanel.lua), which
 -- shows the same lists plus the global settings. Both are second views of the settings the options window
--- edits, with its labels (XPERL_CONF_*). Built at login, when every localization file is loaded.
+-- edits, with its labels (XPERL_CONF_*); its Auras tab shows the aura row definitions from here. Built at
+-- login, when every localization file is loaded.
 
 XPerl_SetModuleRevision("$Revision$")
 
@@ -17,6 +18,7 @@ local defaults			-- fresh default settings: "Reset to default" values
 local expanded = {}		-- [expander id] = open; only for this session
 local scaleSettings = {}	-- scale sliders, whose maximum follows XPerlDB.maximumScale
 local built = {}		-- [frameKey] = settings list, or false when the key has no dialog
+local auraLists = {}		-- [section, or "global" for the timers] = {buffs = {setting, ...}, debuffs = {...}}
 
 local function Text(key)
 	return _G[key] or key
@@ -219,6 +221,95 @@ function Builder:Button(label, func)
 	tinsert(self.list, {kind = "button", name = Text(label), desc = Describe(label), func = func})
 end
 
+-- Aura rows (XPerl.lua): a frame's buffs and its debuffs have the same settings, each row its own
+local AURA_GROUP = {buffs = "XPERL_EDITMODE_GROUP_BUFFS", debuffs = "XPERL_EDITMODE_GROUP_DEBUFFS"}
+local AURA_FILTER = {buffs = "castable", debuffs = "curable"}	-- each row's "filter" field
+local AURA_LABEL = {bigStealable = "XPERL_CONF_TARGET_BIGSTEALABLE", cooldown = "XPERL_CONF_AURA_SWIPE",
+	right = "XPERL_CONF_AURA_BESIDE"}
+local AURA_SLIDER = {size = {7, 45}, rows = {1, 10}, count = {4, 40}, countdownStart = {1, 60}}
+-- Fields that only do something while others of their row are on ("!field": off)
+local AURA_NEEDS = {
+	rows = {"wrap"}, count = {"!wrap"}, inside = {"right"},
+	cooldownAny = {"cooldown"}, countdownAny = {"countdown"}, countdownExternal = {"countdown"},
+	countdownStart = {"countdown", "!countdownExternal"},
+}
+
+local function AuraOn(section, kind, field)
+	local row = SectionTable(XPerlDB, section)
+	row = row and row[kind]
+	local value = row and row[field]
+	return value ~= nil and value ~= false
+end
+
+-- One setting of an aura row. kind: "buffs" or "debuffs"; field: its key in the row's settings; heading: the
+-- label of the row's group; label: where it isn't XPERL_CONF_AURA_<FIELD>; switched: the row's "enable"
+-- switches it; sizes: the icon size slider's range where it isn't AURA_SLIDER's.
+-- The setting gets aura (its kind), panelName, its label with the heading for where the group isn't around it,
+-- and usable(), whether it does something as the row is set; all for the views that aren't Edit Mode dialogs.
+function Builder:Aura(kind, field, heading, label, switched, sizes)
+	label = label or ("XPERL_CONF_AURA_"..strupper(field))
+	local path = kind.."."..field
+	local range = (field == "size" and sizes) or AURA_SLIDER[field]
+	local setting
+	if (range) then
+		setting = self:Slider(path, label, range[1], range[2])
+	else
+		setting = self:Check(path, label, (field == AURA_FILTER[kind]) and "strict" or nil)
+	end
+	setting.aura = kind
+	setting.panelName = format(XPERL_SETTINGS_SUBOPTION, Text(heading), setting.name)
+
+	local section, needs = self.section, AURA_NEEDS[field]
+	setting.usable = function()
+		if (switched and not AuraOn(section, kind, "enable")) then
+			return false
+		end
+		if (needs) then
+			for _, need in ipairs(needs) do
+				local off = strsub(need, 1, 1) == "!"
+				if (AuraOn(section, kind, off and strsub(need, 2) or need) == off) then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
+	local key = section or "global"
+	local lists = auraLists[key]
+	if (not lists) then
+		lists = {buffs = {}, debuffs = {}}
+		auraLists[key] = lists
+	end
+	tinsert(lists[kind], setting)
+	return setting
+end
+
+-- The Buffs and the Debuffs group of a frame: the settings in fields for each of the two rows. "filter" is the
+-- row's own filter (castable buffs, curable debuffs), and a field written "buffs:<field>" or "debuffs:<field>"
+-- only that row has: the other row's does nothing on this frame type (own buffs on enemies, ...).
+-- flat: no groups, for rows listed inside another group; their labels name the row.
+function Builder:Auras(fields, flat, sizes)
+	for _, kind in ipairs({"buffs", "debuffs"}) do
+		if (not flat) then
+			self:Group(AURA_GROUP[kind])
+		end
+		for _, field in ipairs(fields) do
+			local only, name = strmatch(field, "^(%a+):(%a+)$")
+			if (not only or only == kind) then
+				name = name or field
+				if (name == "filter") then
+					name = AURA_FILTER[kind]
+				end
+				local setting = self:Aura(kind, name, AURA_GROUP[kind], AURA_LABEL[name], name ~= "enable", sizes)
+				if (flat) then
+					setting.name = setting.panelName
+				end
+			end
+		end
+	end
+end
+
 function Builder:Healer()
 	self:Check("healerMode.enable", "XPERL_CONF_HEALER_MODE", "bool")
 	self:Dropdown("healerMode.type", "XPERL_EDITMODE_HEALERTYPE", {
@@ -305,19 +396,7 @@ function specs.player(s)
 	s:Group("XPERL_EDITMODE_GROUP_ICONS")
 	s:StatusIcons("icons")
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", P.."BUFFS")
-	s:Check("buffs.above", P.."BUFFSABOVE")
-	s:Check("buffs.wrap", P.."WRAPBUFFS")
-	s:Check("buffs.hideBlizzard", P.."BUFFSHIDEBLIZZ")
-	s:Check("buffs.cooldown", P.."BUFFSCOOLDOWNS")
-	s:Slider("buffs.size", P.."BUFFSIZE", 7, 38)
-	s:Slider("buffs.rows", P.."BUFF_ROWS", 1, 10)
-	s:Slider("buffs.count", P.."MAXBUFFS", 4, 40)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", P.."DEBUFFS")
-	s:Slider("debuffs.size", P.."DEBUFFSIZE", 7, 45)
+	s:Auras({"enable", "above", "wrap", "hideBlizzard", "cooldown", "size", "rows", "count"})
 
 	s:Group(P.."CLASSRESOURCES")
 	s:Check("showRunes", P.."SHOW_RUNES")
@@ -373,20 +452,7 @@ function specs.pet(s)
 	s:Check("castBar.enable", P.."CASTBAR")
 	s:Check("castBar.inside", "XPERL_CONF_CAST_TIME_INSIDE")
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", P.."BUFFS")
-	s:Check("buffs.castable", P.."CASTABLE", "strict")
-	s:Check("buffs.above", P.."ABOVE")
-	s:Check("buffs.big", P.."BIGBUFFS")
-	s:Check("buffs.wrap", P.."WRAPBUFFS")
-	s:Slider("buffs.size", P.."BUFF_SIZE", 7, 38)
-	s:Slider("buffs.rows", P.."BUFF_ROWS", 1, 10)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", P.."DEBUFFS")
-	s:Check("debuffs.curable", P.."CURABLE", "strict")
-	s:Check("debuffs.big", P.."BIGDEBUFFS")
-	s:Slider("debuffs.size", P.."DEBUFF_SIZE", 7, 38)
+	s:Auras({"enable", "filter", "above", "big", "wrap", "size", "rows"})
 end
 
 local function TargetLike(s, P, isTarget)
@@ -443,25 +509,11 @@ local function TargetLike(s, P, isTarget)
 		})
 	end
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", P.."BUFFS_ENABLE")
-	s:Check("buffs.castable", P.."CASTABLE", "strict")
-	s:Check("buffs.onlyMine", P.."ONLYMYBUFFS")
-	s:Check("buffs.big", P.."BIGBUFFS")
 	if (isTarget) then
-		s:Check("buffs.bigStealable", P.."BIGSTEALABLE")
+		s:Auras({"enable", "filter", "onlyMine", "big", "buffs:bigStealable", "wrap", "above", "size", "rows"})
+	else
+		s:Auras({"enable", "filter", "onlyMine", "big", "wrap", "above", "size", "rows"})
 	end
-	s:Check("buffs.wrap", P.."WRAPBUFFS")
-	s:Check("buffs.above", P.."BUFFSABOVE")
-	s:Slider("buffs.size", P.."BUFF_SIZE", 7, 38)
-	s:Slider("buffs.rows", P.."BUFF_ROWS", 1, 10)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", P.."DEBUFFS_ENABLE")
-	s:Check("debuffs.curable", P.."CURABLE", "strict")
-	s:Check("debuffs.onlyMine", P.."ONLYMYDEBUFFS")
-	s:Check("debuffs.big", P.."BIGDEBUFFS")
-	s:Slider("debuffs.size", P.."DEBUFF_SIZE", 7, 45)
 end
 
 function specs.target(s)
@@ -472,12 +524,12 @@ function specs.focus(s)
 	TargetLike(s, "XPERL_CONF_FOCUS_")
 end
 
--- Target's target, its target, focus target, pet target. P: the section's own labels; buffsLabel and
--- debuffsLabel: their enable labels. Labels the options window shares with the target are the target's.
-local function TargetOfLike(s, P, buffsLabel, debuffsLabel, minScale)
+-- Target's target, its target, focus target, pet target. P: the section's own labels. Labels the options
+-- window shares with the target are the target's. scaleLabel: the scale's label where P's names another frame.
+local function TargetOfLike(s, P, minScale, scaleLabel)
 	local T = "XPERL_CONF_TARGET_"
 	s:Group("XPERL_EDITMODE_GROUP_FRAME", true)
-	s:Scale(P.."SCALE", minScale)
+	s:Scale(scaleLabel or P.."SCALE", minScale, scaleLabel and true)
 	s:Slider("size.width", P.."WIDTHBONUS", 0, 100)
 	s:Check("healPrediction", "XPERL_CONF_HEALPREDICTION", "bool")
 
@@ -492,38 +544,23 @@ local function TargetOfLike(s, P, buffsLabel, debuffsLabel, minScale)
 	s:Group("XPERL_EDITMODE_GROUP_ICONS")
 	s:StatusIcons("icons")
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", buffsLabel)
-	s:Check("buffs.castable", T.."CASTABLE", "strict")
-	s:Check("buffs.onlyMine", T.."ONLYMYBUFFS")
-	s:Check("buffs.big", P.."BIGBUFFS")
-	s:Check("buffs.wrap", T.."WRAPBUFFS")
-	s:Check("buffs.above", P.."BUFFSABOVE")
-	s:Slider("buffs.size", T.."BUFF_SIZE", 7, 38)
-	s:Slider("buffs.rows", T.."BUFF_ROWS", 1, 10)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", debuffsLabel)
-	s:Check("debuffs.curable", T.."CURABLE", "strict")
-	s:Check("debuffs.onlyMine", T.."ONLYMYDEBUFFS")
-	s:Check("debuffs.big", P.."BIGDEBUFFS")
-	s:Slider("debuffs.size", T.."DEBUFF_SIZE", 7, 45)
+	s:Auras({"enable", "filter", "onlyMine", "big", "wrap", "above", "size", "rows"})
 end
 
 function specs.targettarget(s)
-	TargetOfLike(s, "XPERL_CONF_TARGETTARGET_", "XPERL_CONF_TARGETTARGET_BUFFS", "XPERL_CONF_TARGETTARGET_DEBUFFS")
+	TargetOfLike(s, "XPERL_CONF_TARGETTARGET_")
 end
 
 function specs.targettargettarget(s)
-	TargetOfLike(s, "XPERL_CONF_TARGETTARGET_", "XPERL_CONF_TARGETTARGETTARGET_BUFFS", "XPERL_CONF_TARGET_DEBUFFS_ENABLE")
+	TargetOfLike(s, "XPERL_CONF_TARGETTARGET_", nil, "XPERL_EDITMODE_SCALE")
 end
 
 function specs.focustarget(s)
-	TargetOfLike(s, "XPERL_CONF_FOCUSTARGET_", "XPERL_CONF_FOCUSTARGET_BUFFS", "XPERL_CONF_TARGET_DEBUFFS_ENABLE", 40)
+	TargetOfLike(s, "XPERL_CONF_FOCUSTARGET_", 40)
 end
 
 function specs.pettarget(s)
-	TargetOfLike(s, "XPERL_CONF_PETTARGET_", "XPERL_CONF_PETTARGET_BUFFS", "XPERL_CONF_TARGET_DEBUFFS_ENABLE", 40)
+	TargetOfLike(s, "XPERL_CONF_PETTARGET_", 40)
 end
 
 function specs.party(s)
@@ -565,21 +602,8 @@ function specs.party(s)
 	s:Slider("target.size", P.."TARGETSIZE", 66, 200)
 	s:StatusIcons("target.icons")
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", P.."BUFFS")
-	s:Check("buffs.castable", P.."CASTABLE", "strict")
-	s:Check("buffs.onlyMine", P.."ONLYMYBUFFS")
-	s:Check("buffs.big", P.."BIGBUFFS")
-	s:Check("buffs.wrap", P.."WRAPBUFFS")
-	s:Slider("buffs.size", P.."BUFF_SIZE", 7, 38)
-	s:Slider("buffs.rows", P.."BUFF_ROWS", 1, 10)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", P.."DEBUFFS")
-	s:Check("debuffs.curable", P.."CURABLE", "strict")
-	s:Check("debuffs.below", P.."DEBUFFSBELOW")
-	s:Check("debuffs.halfSize", P.."DEBUFFSHALFSIZE")
-	s:Slider("debuffs.size", P.."DEBUFF_SIZE", 7, 45)
+	-- Party members are friendly: own-only debuffs are for enemies
+	s:Auras({"enable", "filter", "buffs:onlyMine", "big", "wrap", "beside", "size", "rows"})
 
 	s:Group("XPERL_EDITMODE_GROUP_PARTYPETS")
 	s:Section("partypet")
@@ -589,12 +613,7 @@ function specs.party(s)
 	s:Check("name", P.."PETNAME")
 	s:Check("level", P.."PETLEVEL")
 	s:Check("mana", P.."PETMANA")
-	s:Check("buffs.enable", P.."PETBUFFS")
-	s:Check("buffs.castable", P.."CASTABLE", "strict")
-	s:Slider("buffs.size", P.."PETBUFF_SIZE", 5, 20)
-	s:Check("debuffs.enable", P.."DEBUFFS")
-	s:Check("debuffs.curable", P.."CURABLE", "strict")
-	s:Slider("debuffs.size", P.."PETDEBUFF_SIZE", 5, 20)
+	s:Auras({"enable", "filter", "size"}, true, {5, 20})
 	s:StatusIcons("icons")
 end
 
@@ -623,13 +642,7 @@ function specs.raid(s)
 	s:Group("XPERL_EDITMODE_GROUP_ICONS")
 	s:StatusIcons("icons")
 
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", P.."BUFFS")
-	s:Check("buffs.castable", P.."CASTABLE", "strict")
-	s:Check("buffs.right", P.."BUFFSRIGHT")
-	s:Check("buffs.inside", P.."BUFFSINSIDE")
-	s:Check("buffs.untilDebuffed", "XPERL_CONF_BUFFSUNTILDEBUFFED")
-	s:Check("debuffs.enable", P.."DEBUFFS")
+	s:Auras({"enable", "filter", "right", "inside"})
 
 	s:Group("XPERL_EDITMODE_GROUP_SORTING")
 	s:Check("sortByClass", P.."SORTBYCLASS")
@@ -662,22 +675,10 @@ local function Stack(s)
 	})
 end
 
--- Buff and debuff rows of hostile units (boss, arena): own buffs and curable debuffs don't apply to them
+-- Buff and debuff rows of hostile units (boss, arena): own buffs and the castable and curable filters don't
+-- apply to them
 local function HostileAuras(s)
-	local T = "XPERL_CONF_TARGET_"
-	s:Group("XPERL_EDITMODE_GROUP_BUFFS")
-	s:Check("buffs.enable", T.."BUFFS_ENABLE", nil, true)
-	s:Check("buffs.bigStealable", T.."BIGSTEALABLE", nil, true)
-	s:Check("buffs.wrap", T.."WRAPBUFFS", nil, true)
-	s:Check("buffs.above", T.."BUFFSABOVE", nil, true)
-	s:Slider("buffs.size", "XPERL_EDITMODE_BUFFSIZE", 7, 38, nil, true)
-	s:Slider("buffs.rows", "XPERL_EDITMODE_AURAROWS", 1, 10)
-
-	s:Group("XPERL_EDITMODE_GROUP_DEBUFFS")
-	s:Check("debuffs.enable", T.."DEBUFFS_ENABLE", nil, true)
-	s:Check("debuffs.onlyMine", T.."ONLYMYDEBUFFS", nil, true)
-	s:Check("debuffs.big", T.."BIGDEBUFFS", nil, true)
-	s:Slider("debuffs.size", "XPERL_EDITMODE_DEBUFFSIZE", 7, 45, nil, true)
+	s:Auras({"enable", "buffs:bigStealable", "debuffs:onlyMine", "debuffs:big", "wrap", "above", "size", "rows"})
 end
 
 -- Boss frames (Units/Boss.lua): target frames in a stack
@@ -784,14 +785,17 @@ function specs.global(s)
 		XPerl_MinimapButton_Frame:SetShown(XPerlDB.minimap.enable and true or false)
 	end
 
-	s:Group("XPERL_SETTINGS_GROUP_AURATIMERS")
-	s:Check("buffs.cooldown", "XPERL_CONF_BUFFCOOLDOWN")
-	SubCheck("buffs.cooldownAny", "XPERL_CONF_BUFFCOOLDOWN", "XPERL_CONF_BUFFCOOLDOWNANY")
-	s:Check("buffs.countdown", "XPERL_CONF_BUFFCOUNTDOWN")
-	SubCheck("buffs.countdownAny", "XPERL_CONF_BUFFCOUNTDOWN", "XPERL_CONF_BUFFCOUNTDOWNANY")
-	SubCheck("buffs.countdownExternal", "XPERL_CONF_BUFFCOUNTDOWN", "XPERL_CONF_BUFFCOUNTDOWNEXTERNAL")
-	s:Slider("buffs.countdownStart", "XPERL_CONF_BUFFCOUNTDOWNSTART", 1, 60)
-	s:Check("buffs.ignoreSeasonal", "XPERL_CONF_BUFFIGNORESEASONAL")
+	-- Timers on the aura icons of every frame: the same settings for the buff rows and for the debuff rows
+	for _, kind in ipairs({"buffs", "debuffs"}) do
+		local heading = (kind == "buffs") and "XPERL_SETTINGS_GROUP_BUFFTIMERS" or "XPERL_SETTINGS_GROUP_DEBUFFTIMERS"
+		s:Group(heading)
+		for _, field in ipairs({"cooldown", "cooldownAny", "countdown", "countdownAny", "countdownExternal", "countdownStart"}) do
+			s:Aura(kind, field, heading)
+		end
+		if (kind == "debuffs") then
+			s:Aura(kind, "ignoreSeasonal", heading, "XPERL_CONF_BUFFIGNORESEASONAL")
+		end
+	end
 
 	local H = "XPERL_CONF_RAID_HIGHLIGHTS"
 	s:Group(H)
@@ -868,6 +872,14 @@ function ns.EditModeSettings.Get(frameKey)
 		end
 	end
 	return built[frameKey] or nil
+end
+
+-- Aura row settings of a settings section, or of "global" for the timers of every frame, for the options
+-- window's Auras tab: {buffs = {setting, ...}, debuffs = {setting, ...}}, or nil. Party pets are part of the
+-- party dialog.
+function ns.EditModeSettings.Auras(section)
+	ns.EditModeSettings.Get((section == "partypet") and "party" or section)
+	return auraLists[section]
 end
 
 ns.EditModeSettings.MaxScalePercent = MaxScalePercent

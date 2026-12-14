@@ -121,7 +121,7 @@
 					</Anchor>
 					<Anchor point="BOTTOMRIGHT" relativePoint="TOPLEFT">
 						<Offset>
-							<AbsDimension x="158" y="-320" />
+							<AbsDimension x="158" y="-295" />
 						</Offset>
 					</Anchor>
 				</Anchors>
@@ -131,10 +131,11 @@
 					<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
 				</KeyValues>
 
+				<!-- Starts below the button that opens the game's Settings panel (XPerl_Options_Settings) -->
 				<Anchors>
 					<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_Area_Align">
 						<Offset>
-							<AbsDimension x="0" y="-5" />
+							<AbsDimension x="0" y="-30" />
 						</Offset>
 					</Anchor>
 					<Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT">
@@ -165,19 +166,54 @@
 		</Frames>
 	</Frame>
 
+	<!-- The red button. Its art is in three parts, the middle one stretching, so that the two ends keep their shape
+	     however wide the button is. The scripts change the art to the pressed and the disabled one
+	     (XPerl_Options_Button_*). -->
 	<Button name="XPerlOptionsButtonTemplate" virtual="true">
 		<Size><AbsDimension x="90" y="21"/></Size>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture parentKey="Left" file="Interface\Buttons\UI-Panel-Button-Up">
+					<Size><AbsDimension x="12" y="21"/></Size>
+					<Anchors>
+						<Anchor point="TOPLEFT"/>
+						<Anchor point="BOTTOMLEFT"/>
+					</Anchors>
+					<TexCoords left="0" right="0.09375" top="0" bottom="0.6875"/>
+				</Texture>
+				<Texture parentKey="Right" file="Interface\Buttons\UI-Panel-Button-Up">
+					<Size><AbsDimension x="12" y="21"/></Size>
+					<Anchors>
+						<Anchor point="TOPRIGHT"/>
+						<Anchor point="BOTTOMRIGHT"/>
+					</Anchors>
+					<TexCoords left="0.53125" right="0.625" top="0" bottom="0.6875"/>
+				</Texture>
+				<Texture parentKey="Middle" file="Interface\Buttons\UI-Panel-Button-Up">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT"/>
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.Right" relativePoint="BOTTOMLEFT"/>
+					</Anchors>
+					<TexCoords left="0.09375" right="0.53125" top="0" bottom="0.6875"/>
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnMouseDown function="XPerl_Options_Button_OnMouseDown"/>
+			<OnMouseUp function="XPerl_Options_Button_OnMouseUp"/>
+			<OnEnable function="XPerl_Options_Button_OnEnable"/>
+			<OnDisable function="XPerl_Options_Button_OnDisable"/>
+		</Scripts>
 		<ButtonText name="$parentText" setAllPoints="true"/>
 		<NormalFont style="GameFontNormal"/>
 		<HighlightFont style="GameFontHighlight"/>
 		<DisabledFont style="GameFontDisable"/>
-		<NormalTexture inherits="UIPanelButtonUpTexture"/>
-		<PushedTexture inherits="UIPanelButtonDownTexture"/>
-		<DisabledTexture inherits="UIPanelButtonDisabledTexture"/>
 		<HighlightTexture inherits="UIPanelButtonHighlightTexture"/>
 	</Button>
 
-	<Button name="XPerlSimpleTooltipButtonTemplate" virtual="true" inherits="XPerlOptionsButtonTemplate">
+	<!-- A button's tooltip: its text as the title above its tooltipText. On its own for the arrow buttons, with
+	     XPerlOptionsButtonTemplate for the red ones. -->
+	<Button name="XPerlSimpleTooltipButtonTemplate" virtual="true">
 		<Scripts>
 			<OnEnter>
 				if (self.tooltipText) then
@@ -198,7 +234,7 @@
 		</Scripts>
 	</Button>
 
-	<Button name="XPerlButtonTemplate" virtual="true" inherits="XPerlSimpleTooltipButtonTemplate">
+	<Button name="XPerlButtonTemplate" virtual="true" inherits="XPerlOptionsButtonTemplate, XPerlSimpleTooltipButtonTemplate">
 		<Size>
 			<AbsDimension x="90" y="21"/>
 		</Size>
@@ -437,9 +473,12 @@
 		<Size>
 			<AbsDimension x="16" y="16"/>
 		</Size>
+		<!-- The white square behind the swatch shows as its one unit border. Neither snaps to the pixel grid: with
+		     the window scaled or the box on a half unit, each would snap on its own and leave the border cut off
+		     on a side or two. -->
 		<Layers>
 			<Layer level="BACKGROUND">
-				<Texture name="$parent_Border">
+				<Texture name="$parent_Border" snapToPixelGrid="false" texelSnappingBias="0.0">
 					<Anchors>
 						<Anchor point="TOPLEFT">
 							<Offset>
@@ -467,7 +506,7 @@
 				</FontString>
 			</Layer>
 		</Layers>
-		<NormalTexture name="$parent_Colour" file="Interface\ChatFrame\ChatFrameColorSwatch"/>
+		<NormalTexture name="$parent_Colour" file="Interface\ChatFrame\ChatFrameColorSwatch" snapToPixelGrid="false" texelSnappingBias="0.0"/>
 		<HighlightTexture file="Interface\Addons\XPerl\Images\XPerl_Highlight" alphaMode="ADD">
 			<TexCoords left="0" right="0.25" top="0" bottom="0.5"/>
 		</HighlightTexture>
@@ -1516,6 +1555,50 @@
 		</Frames>
 	</Frame>
 
+	<!-- The aura section of a frame type's tab: its buffs and debuffs are set up on the Auras tab, which the button
+	     opens with that frame type (the auraSection key value) selected. XPerl_Options_AuraLink_Setup names the
+	     button after the frame type, and the section is sized to its text whenever it shows. -->
+	<Frame name="XPerl_Options_AuraLinkTemplate" inherits="BackdropTemplate" virtual="true">
+		<Size><AbsDimension x="290" y="46"/></Size>
+		<KeyValues>
+			<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
+		</KeyValues>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString name="$parentText" inherits="GameFontNormalSmall" justifyH="LEFT" justifyV="TOP" text="XPERL_CONF_AURA_MOVED">
+					<Color r="1" g="1" b="1" a="1"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset><AbsDimension x="6" y="-6"/></Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<Button name="$parent_Open" inherits="XPerlButtonTemplate">
+				<Anchors>
+					<Anchor point="BOTTOMLEFT">
+						<Offset><AbsDimension x="6" y="5"/></Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						XPerl_Options_ShowAuras(self:GetParent().auraSection)
+					</OnClick>
+				</Scripts>
+			</Button>
+		</Frames>
+		<Scripts>
+			<OnLoad inherit="prepend">
+				if (self.auraSection) then
+					XPerl_Options_AuraLink_Setup(self, self.auraSection)
+				end
+			</OnLoad>
+			<OnShow function="XPerl_Options_AuraLink_Size"/>
+		</Scripts>
+	</Frame>
+
 	<Frame name="XPerl_Options_HealerModeTemplate" virtual="true">
 		<Size><AbsDimension x="190" y="62"/></Size>
 		<Frames>
@@ -1652,6 +1735,30 @@
 		<HighlightTexture file="Interface\QuestFrame\UI-QuestTitleHighlight" alphaMode="ADD"/>
 	</Button>
 
+	<!-- The alignment section of the boss and of the arena frames (the frameKey key value): the sliders of the
+	     frame type's Edit Mode dialog, which XPerl_Options_StackAlign_OnShow adds -->
+	<Frame name="XPerl_Options_StackAlignTemplate" virtual="true">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Align"/>
+			<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Align"/>
+		</Anchors>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString name="$parentTitle" inherits="GameFontNormalSmall">
+					<Color r="1" g="1" b="1" a="1"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset><AbsDimension x="3" y="-2"/></Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnShow function="XPerl_Options_StackAlign_OnShow"/>
+		</Scripts>
+	</Frame>
+
 	<Frame name="XPerl_OptionsAnchor" parent="UIParent" movable="true" resizable="true">
 		<Size>
 			<AbsDimension x="650" y="580"/>
@@ -1677,7 +1784,7 @@
 				XPerl_Options_InCombatChange(UnitAffectingCombat("player"))
 
 				if (not self.initDone) then
-					local tabs = {XPerl_Options_Tab1}
+					local tabs = {XPerl_Options_Tab1, XPerl_Options_Tab12}
 
 					if (XPerl_Player or XPerl_Player_Pet) then
 						table.insert(tabs, XPerl_Options_Tab2)
@@ -1700,6 +1807,8 @@
 					end
 
 					table.insert(tabs, XPerl_Options_Tab7)
+					table.insert(tabs, XPerl_Options_Tab13)
+					table.insert(tabs, XPerl_Options_Tab14)
 
 					if (XPerl_Player or XPerl_Player_Pet or XPerl_Target or XPerl_party1 or enabled) then
 						table.insert(tabs, XPerl_Options_Tab8)
@@ -1724,8 +1833,14 @@
 					end
 
 					local width = 220 + totalTabWidth
-					if (not (width >= 700)) then
-						width = 700
+					if (not (width >= 850)) then
+						width = 850
+					end
+					-- The tab area is 173 narrower. An even width for it keeps what is anchored to its middle
+					-- (the right half of most tabs) on whole units.
+					width = ceil(width)
+					if ((width - 173) % 2 == 1) then
+						width = width + 1
 					end
 					self:SetWidth(width)
 					XPerl_OptionsAnchor:SetWidth(width)
@@ -2571,6 +2686,18 @@
 			</Frame>
 
 			-- Global Options
+			<Frame name="$parent_Boss" inherits="XPerl_Options_StackAlignTemplate" hidden="true">
+				<KeyValues>
+					<KeyValue key="frameKey" value="boss"/>
+				</KeyValues>
+			</Frame>
+
+			<Frame name="$parent_Arena" inherits="XPerl_Options_StackAlignTemplate" hidden="true">
+				<KeyValues>
+					<KeyValue key="frameKey" value="arena"/>
+				</KeyValues>
+			</Frame>
+
 			<Frame name="$parent_Layout">
 				<Anchors>
 					<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Global"/>
@@ -2820,6 +2947,30 @@
 			</Frame>
 
 			-- Options Tabs
+			<!-- Between the alignment section and the frame layouts: opens the game's Settings panel on the selected
+			     tab's page, which the tab frame's SelectTab hands to XPerl_Options_SetSettingsPage -->
+			<Button name="$parent_Settings" inherits="XPerlOptionsButtonTemplate, XPerlSimpleTooltipButtonTemplate">
+				<Scripts>
+					<OnLoad>
+						self.tooltipText = XPERL_CONF_SETTINGS_OPEN_DESC
+						-- A long translation is cut off instead of going onto a second line
+						self:GetFontString():SetWordWrap(false)
+					</OnLoad>
+					<OnClick function="XPerl_Options_OpenSettings"/>
+				</Scripts>
+				<Size><AbsDimension x="150" y="21"/></Size>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Align" relativePoint="BOTTOMLEFT">
+						<Offset><AbsDimension x="0" y="-4"/></Offset>
+					</Anchor>
+					<Anchor point="TOPRIGHT" relativeTo="XPerl_Options_Area_Align" relativePoint="BOTTOMRIGHT">
+						<Offset><AbsDimension x="0" y="-4"/></Offset>
+					</Anchor>
+				</Anchors>
+				<NormalFont style="GameFontNormalSmall"/>
+				<HighlightFont style="GameFontHighlightSmall"/>
+			</Button>
+
 			<Frame name="$parent_Tab">
 				<Scripts>
 					<OnLoad>
@@ -2833,9 +2984,21 @@
 								"_All_Options",
 								"_Colour_Options",
 								"_Helper_Options",
-								"_Frames_Options"}
+								"_Frames_Options",
+								"_Auras_Options",
+								"_Boss_Options",
+								"_Arena_Options"}
+
+						-- The alignment section that goes with a tab's frames; the other tabs have none
+						self.alignment = {[2] = "player", [3] = "player", [4] = "player", [5] = "player", [6] = "party", [7] = "raid", [13] = "boss", [14] = "arena"}
+
+						-- The frame type whose page of the game's Settings panel has a tab's settings; the other
+						-- tabs go with X-Perl's main page
+						self.settingsPage = {[2] = "player", [3] = "pet", [4] = "target", [5] = "focus", [6] = "party", [7] = "raid", [13] = "boss", [14] = "arena"}
 
 						self.SelectTab = function(self, id)
+							XPerl_Options_ShowAlignment(self.alignment[id])
+							XPerl_Options_SetSettingsPage(self.settingsPage[id])
 
 							for i=1,table.getn(self.frameNames) do
 								local frame = _G[self:GetParent():GetName()..self.frameNames[i]]
@@ -2893,7 +3056,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(2)
-								XPerl_OptionsFrame_SelectFrame("player")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2905,7 +3067,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(3)
-								XPerl_OptionsFrame_SelectFrame("player")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2917,7 +3078,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(4)
-								XPerl_OptionsFrame_SelectFrame("player")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2929,7 +3089,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(5)
-								XPerl_OptionsFrame_SelectFrame("player")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2941,7 +3100,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(6)
-								XPerl_OptionsFrame_SelectFrame("party")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2953,7 +3111,6 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(7)
-								XPerl_OptionsFrame_SelectFrame("raid")
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -2998,6 +3155,39 @@
 						<Scripts>
 							<OnClick>
 								self:GetParent():SelectTab(11)
+							</OnClick>
+						</Scripts>
+					</Button>
+
+					<Button name="$parent12" inherits="XPerlTabTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" relativeTo="$parent11"/>
+						</Anchors>
+						<Scripts>
+							<OnClick>
+								self:GetParent():SelectTab(12)
+							</OnClick>
+						</Scripts>
+					</Button>
+
+					<Button name="$parent13" inherits="XPerlTabTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" relativeTo="$parent12"/>
+						</Anchors>
+						<Scripts>
+							<OnClick>
+								self:GetParent():SelectTab(13)
+							</OnClick>
+						</Scripts>
+					</Button>
+
+					<Button name="$parent14" inherits="XPerlTabTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" relativeTo="$parent13"/>
+						</Anchors>
+						<Scripts>
+							<OnClick>
+								self:GetParent():SelectTab(14)
 							</OnClick>
 						</Scripts>
 					</Button>
@@ -3146,163 +3336,6 @@
 							</OnLoad>
 						</Scripts>
 					</CheckButton>
-
-					<CheckButton name="$parent_BuffCooldown" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Highlight" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="120" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOOLDOWN")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "cooldown"
-								self.configClick = XPerl_OptionActions
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self,"BuffCooldownAny")
-									XPerl_Options_EnableSibling(self,"BuffCountdown")
-									XPerl_Options_EnableSibling(self,"BuffCountdownAny", "BuffCountdown")
-									XPerl_Options_EnableSibling(self,"BuffCountdownExternal", "BuffCountdown")
-									XPerl_Options_GetSibling("BuffCountdownExternal", self).Validate()
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffCooldownAny" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffCooldown" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="90" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOOLDOWNANY")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "cooldownAny"
-								self.configClick = XPerl_OptionActions
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffCountdown" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_BuffCooldown" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOUNTDOWN")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "countdown"
-								self.configClick = XPerl_OptionActions
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self,"BuffCountdownAny", "BuffCooldown")
-									XPerl_Options_EnableSibling(self,"BuffCountdownExternal", "BuffCooldown")
-									XPerl_Options_GetSibling("BuffCountdownExternal", self).Validate()
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffCountdownAny" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffCountdown" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="90" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOUNTDOWNANY")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "countdownAny"
-								self.configClick = XPerl_OptionActions
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffCountdownExternal" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffCountdownAny" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOUNTDOWNEXTERNAL")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "countdownExternal"
-								self.configClick = XPerl_OptionActions
-								-- The countdown start only applies to X-Perl's own countdown
-								self.Validate = function()
-									local slider = XPerl_Options_GetSibling("BuffCountdownStart", self)
-									if (XPerl_Options_GetSibling("BuffCooldown", self):GetChecked() and XPerl_Options_GetSibling("BuffCountdown", self):GetChecked() and not self:GetChecked()) then
-										slider:EnableSlider()
-									else
-										slider:DisableSlider()
-									end
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_IgnoreSeasonal" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffCountdown" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="-20"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFIGNORESEASONAL")
-								self.configBase = "XPerlDB.buffs"
-								self.configIndex = "ignoreSeasonal"
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_BuffCountdownStart" inherits="XPerlSlider">
-						<Size><AbsDimension x="100" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffCountdown" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="-7" y="-5"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetScale(0.8)
-								self:SetMinMaxValues(1, 60)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFCOUNTDOWNSTART")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.buffs.countdownStart)
-								if (XPerlDB.buffs.cooldown and XPerlDB.buffs.countdown and not XPerlDB.buffs.countdownExternal) then
-									self:EnableSlider()
-								else
-									self:DisableSlider()
-								end
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								local changed = XPerlDB.buffs.countdownStart ~= value
-								XPerlDB.buffs.countdownStart = value
-								_G[self:GetName().."Current"]:SetText(XPerlDB.buffs.countdownStart)
-								if (changed) then
-									XPerl_OptionActions()
-								end
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
 
 					<CheckButton name="$parent_Highlights" inherits="XPerlCheckButtonTemplate">
 						<Anchors>
@@ -4694,293 +4727,15 @@
 						</Scripts>
 					</Slider>
 
-					<Frame name="$parent_Buffs" inherits="BackdropTemplate">
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
 						<KeyValues>
-							<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
+							<KeyValue key="auraSection" value="player"/>
 						</KeyValues>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativePoint="TOP" relativeTo="XPerl_Options_Area_Tabs">
 								<Offset><AbsDimension x="0" y="-5"/></Offset>
 							</Anchor>
-							<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs" relativePoint="RIGHT">
-								<Offset><AbsDimension x="-5" y="-15"/></Offset>
-							</Anchor>
 						</Anchors>
-						<Frames>
-							<Button name="$parent_Title">
-								<Size>
-									<AbsDimension x="60" y="10"/>
-								</Size>
-								<Anchors>
-									<Anchor point="TOPLEFT">
-										<Offset><AbsDimension x="3" y="-3"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Layers>
-									<Layer level="ARTWORK">
-										<FontString name="$parentText" inherits="GameFontNormalSmall" text="XPERL_CONF_PLAYERBUFF_OPTIONS">
-										<Color r="1" g="1" b="1" a="1" />
-											<Anchors>
-												<Anchor point="LEFT" />
-											</Anchors>
-										</FontString>
-									</Layer>
-								</Layers>
-							</Button>
-
-							<CheckButton name="$parent_PlayerBuffs" inherits="XPerlCheckButtonTemplate">
-								<Anchors>
-									<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_Title">
-										<Offset><AbsDimension x="0" y="-3"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFFS")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.buffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_Player_Reset
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self,"PlayerDebuffs")
-											XPerl_Options_EnableSibling(self,"PlayerBuffsAbove")
-											XPerl_Options_EnableSibling(self,"HideBlizzardBuffBar")
-											XPerl_Options_EnableSibling(self,"Cooldowns")
-											XPerl_Options_EnableSibling(self,"MaxBuffs")
-											XPerl_Options_EnableSibling(self,"BuffSize")
-											XPerl_Options_EnableSibling(self,"DebuffSize")
-											XPerl_Options_EnableSibling(self,"BuffWrap")
-											XPerl_Options_EnableSibling(self,"MaxRows")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_PlayerDebuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOP" relativeTo="$parent_PlayerBuffs" relativePoint="BOTTOMRIGHT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_DEBUFFS")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.debuffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_Player_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_PlayerBuffsAbove" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOP" relativeTo="$parent_PlayerDebuffs" relativePoint="BOTTOMRIGHT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFFSABOVE")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.buffs"
-										self.configIndex = "above"
-										self.configClick = XPerl_Player_Reset
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_HideBlizzardBuffBar" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_PlayerBuffsAbove" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFFSHIDEBLIZZ")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.buffs"
-										self.configIndex = "hideBlizzard"
-										self.configClick = XPerl_Player_Reset
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_Cooldowns" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_HideBlizzardBuffBar" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFFSCOOLDOWNS")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.buffs"
-										self.configIndex = "cooldown"
-										self.configClick = XPerl_Player_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<Slider name="$parent_MaxBuffs" inherits="XPerlSlider">
-								<Size><AbsDimension x="110" y="16"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Cooldowns" relativePoint="BOTTOMLEFT">
-										<Offset>
-											<AbsDimension x="6" y="-10"/>
-										</Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetMinMaxValues(4, 40)
-										self:SetValueStep(1)
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_MAXBUFFS")
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.player.buffs.count)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.player.buffs.count ~= value) then
-											XPerlDB.player.buffs.count = value
-											XPerl_Player_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
-
-							<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-								<Size><AbsDimension x="110" y="16"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_MaxBuffs">
-										<Offset><AbsDimension x="0" y="-18" /></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetMinMaxValues(7, 38)
-										self:SetValueStep(1)
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFFSIZE")
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.player.buffs.size)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.player.buffs.size ~= value) then
-											XPerlDB.player.buffs.size = value
-											XPerl_Player_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
-
-							<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-								<Size><AbsDimension x="110" y="16"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-										<Offset><AbsDimension x="10" y="0"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetMinMaxValues(7, 45)
-										self:SetValueStep(1)
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_DEBUFFSIZE")
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.player.debuffs.size or XPerlDB.player.buffs.size)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.player.debuffs.size ~= value) then
-											XPerlDB.player.debuffs.size = value
-											XPerl_Player_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
-
-							<CheckButton name="$parent_BuffWrap" inherits="XPerlCheckButtonTemplate">
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="-3" y="-8"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_WRAPBUFFS")
-										self.flashFrame = XPerl_PlayerbuffFrame
-										self.configBase = "XPerlDB.player.buffs"
-										self.configIndex = "wrap"
-										self.configClick = XPerl_Player_Reset
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self,"MaxRows")
-										end
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<Slider name="$parent_MaxRows" inherits="XPerlSlider">
-								<Size>
-									<AbsDimension x="120" y="16"/>
-								</Size>
-								<Anchors>
-									<Anchor point="LEFT" relativeTo="$parent_BuffWrap" relativePoint="RIGHT">
-										<Offset><AbsDimension x="80" y="0"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetScale(0.8)
-										self:SetMinMaxValues(1, 10)
-										self:SetValueStep(1)
-
-										local t = XPerl_Options_GetSibling("BuffWrap",self)
-										local t2 = _G[t:GetName().."Text"]
-										self:SetPoint("LEFT", t, "RIGHT", (t2:GetStringWidth() + 10) / 0.8, 0)
-
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_BUFF_ROWS")
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.player.buffs.rows or 2)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.player.buffs.rows ~= value) then
-											XPerlDB.player.buffs.rows = value
-											XPerl_Player_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
-						</Frames>
 					</Frame>
 
 					<!-- Class resources: the special bar (hidden for classes without one) and Blizzard's TotemFrame -->
@@ -4989,7 +4744,7 @@
 							<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
 						</KeyValues>
 						<Anchors>
-							<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_Buffs">
+							<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_Auras">
 								<Offset><AbsDimension x="0" y="-5"/></Offset>
 							</Anchor>
 							<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs">
@@ -5527,10 +5282,6 @@
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_TARGET")
 										self.Validate = function()
-											XPerl_Options_EnableSibling(self,"Buffs")
-											XPerl_Options_EnableSibling(self,"BigBuffs", "Buffs")
-											XPerl_Options_EnableSibling(self,"BigDebuffs", "Buffs")
-											XPerl_Options_EnableSibling(self,"Above", "Buffs")
 											XPerl_Options_EnableSibling(self,"Level")
 											XPerl_Options_EnableSibling(self,"Values")
 											XPerl_Options_EnableSibling(self,"Percent")
@@ -5552,91 +5303,22 @@
 								</Scripts>
 							</CheckButton>
 
-							<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
+							<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+								<KeyValues>
+									<KeyValue key="auraSection" value="pettarget"/>
+								</KeyValues>
 								<Anchors>
-									<Anchor point="TOP" relativeTo="$parent_PetsTarget" relativePoint="BOTTOMRIGHT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
+									<Anchor point="TOPLEFT" relativeTo="$parent_PetsTarget" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="4" y="2"/></Offset>
 									</Anchor>
 								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PETTARGET_BUFFS")
-										self.flashFrame = XPerl_PetTargetbuffFrame
-										self.configBase = "XPerlDB.pettarget.buffs"
-										self.configIndex = "enable"
-										self.configClick = function()
-											XPerlDB.pettarget.debuffs.enable = XPerlDB.pettarget.buffs.enable
-											XPerl_TargetTarget_Reset()
-										end
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self,"BigBuffs")
-											XPerl_Options_EnableSibling(self,"BigDebuffs")
-											XPerl_Options_EnableSibling(self,"Above")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PETTARGET_BUFFSABOVE")
-										self.flashFrame = XPerl_PetTargetbuffFrame
-										self.configBase = "XPerlDB.pettarget.buffs"
-										self.configIndex = "above"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Above" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PETTARGET_BIGBUFFS")
-										self.flashFrame = XPerl_PetTargetbuffFrame
-										self.configBase = "XPerlDB.pettarget.buffs"
-										self.configIndex = "big"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="TOPRIGHT">
-										<Offset><AbsDimension x="80" y="0"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PETTARGET_BIGDEBUFFS")
-										self.flashFrame = XPerl_PetTargetbuffFrame
-										self.configBase = "XPerlDB.pettarget.debuffs"
-										self.configIndex = "big"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
+							</Frame>
 
 							<CheckButton name="$parent_Level" inherits="XPerlCheckButtonTemplate">
 								<Size><AbsDimension x="26" y="26"/></Size>
 								<Anchors>
-									<Anchor point="TOPRIGHT" relativeTo="$parent_BigBuffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Auras" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="0" y="-2"/></Offset>
 									</Anchor>
 								</Anchors>
 								<Scripts>
@@ -5780,239 +5462,16 @@
 						</Frames>
 					</Frame>
 
-					<CheckButton name="$parent_BuffsEnable" inherits="XPerlCheckButtonTemplate">
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+						<KeyValues>
+							<KeyValue key="auraSection" value="pet"/>
+						</KeyValues>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="$parent_PetTarget" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="0"/></Offset>
+								<Offset><AbsDimension x="0" y="-5"/></Offset>
 							</Anchor>
 						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_BUFFS")
-								self.configBase = "XPerlDB.pet.buffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Player_Pet_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self,"Castable")
-									XPerl_Options_EnableSibling(self,"BuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Castable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOP" relativePoint="BOTTOMRIGHT" relativeTo="$parent_BuffsEnable">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_CASTABLE")
-								self.configBase = "XPerlDB.pet.buffs"
-								self.configIndex = "castable"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_DebuffsEnable" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativeTo="$parent_Castable" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_DEBUFFS")
-								self.configBase = "XPerlDB.pet.debuffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Player_Pet_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Curable")
-									XPerl_Options_EnableSibling(self, "DebuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Curable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOP" relativePoint="BOTTOMRIGHT" relativeTo="$parent_DebuffsEnable">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_CURABLE")
-								self.configBase = "XPerlDB.pet.debuffs"
-								self.configIndex = "curable"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativePoint="BOTTOM" relativeTo="$parent_Curable">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_ABOVE")
-								self.configBase = "XPerlDB.pet.buffs"
-								self.configIndex = "above"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Above" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="7"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_BIGBUFFS")
-								self.flashFrame = XPerl_Player_PetbuffFrame
-								self.configBase = "XPerlDB.pet.buffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="80" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_BIGDEBUFFS")
-								self.flashFrame = XPerl_Player_PetbuffFrame
-								self.configBase = "XPerlDB.pet.debuffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffWrap" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_BigBuffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="7"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_WRAPBUFFS")
-								self.flashFrame = XPerl_Player_PetbuffFrame
-								self.configBase = "XPerlDB.pet.buffs"
-								self.configIndex = "wrap"
-								self.configClick = XPerl_Player_Pet_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_MaxRows" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="LEFT" relativeTo="$parent_BuffWrap" relativePoint="RIGHT">
-								<Offset><AbsDimension x="80" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetScale(0.8)
-								self:SetMinMaxValues(1, 10)
-								self:SetValueStep(1)
-
-								local t = XPerl_Options_GetSibling("BuffWrap",self)
-								local t2 = _G[t:GetName().."Text"]
-								self:SetPoint("LEFT", t, "RIGHT", (t2:GetStringWidth() + 10) / 0.8, 0)
-
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_BUFF_ROWS")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.pet.buffs.rows or 2)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.pet.buffs.rows ~= value) then
-									XPerlDB.pet.buffs.rows = value
-									XPerl_Player_Pet_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_BuffWrap">
-								<Offset><AbsDimension x="0" y="-6" /></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 38)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_BUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.pet.buffs.size or 20)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.pet.buffs.size ~= value) then
-									XPerlDB.pet.buffs.size = value
-									XPerl_Player_Pet_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="10" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 38)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PLAYER_PET_DEBUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.pet.debuffs.size or 20)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.pet.debuffs.size ~= value) then
-									XPerlDB.pet.debuffs.size = value
-									XPerl_Player_Pet_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
+					</Frame>
 				</Frames>
 			</Frame>
 
@@ -6646,11 +6105,22 @@
 						</Scripts>
 					</Slider>
 
+					<!-- The right half: the target's aura section, then a section for its target and one for that one's target -->
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+						<KeyValues>
+							<KeyValue key="auraSection" value="target"/>
+						</KeyValues>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativePoint="TOP" relativeTo="XPerl_Options_Area_Tabs">
+								<Offset><AbsDimension x="0" y="-5"/></Offset>
+							</Anchor>
+						</Anchors>
+					</Frame>
+
+					<!-- Full size, unlike the other tabs' target sections: the two share the height left below the aura
+					     section evenly, each just holding its settings with its own aura section under them -->
 					<Frame name="$parent_TargetTarget" inherits="BackdropTemplate">
 						<Scripts>
-							<OnLoad inherit="prepend">
-								self:SetScale(0.9)
-							</OnLoad>
 							<OnShow>
 								if (not XPerl_TargetTarget) then
 									self:Hide()
@@ -6661,11 +6131,11 @@
 							<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
 						</KeyValues>
 						<Anchors>
-							<Anchor point="TOPLEFT" relativePoint="TOP" relativeTo="XPerl_Options_Area_Tabs">
-								<Offset><AbsDimension x="0" y="-5"/></Offset>
+							<Anchor point="TOPLEFT" relativeTo="$parent_Auras" relativePoint="BOTTOMLEFT">
+								<Offset><AbsDimension x="0" y="-4"/></Offset>
 							</Anchor>
 							<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs" relativePoint="RIGHT">
-								<Offset><AbsDimension x="-5" y="0"/></Offset>
+								<Offset><AbsDimension x="-5" y="-23"/></Offset>
 							</Anchor>
 						</Anchors>
 						<Frames>
@@ -6700,13 +6170,10 @@
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETS_TARGET")
 										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "TargetsTargetsTarget")
-											XPerl_Options_EnableSibling(self, "Buffs")
-											XPerl_Options_EnableSibling(self, "Debuffs")
-											XPerl_Options_EnableSibling(self, "BigBuffs", "Buffs")
-											XPerl_Options_EnableSibling(self, "BigDebuffs", "Debuffs")
-											XPerl_Options_EnableSibling(self, "Above")
-											XPerl_Options_EnableSibling(self, "TTTBuffs", "TargetsTargetsTarget")
+											-- Its target's frame, in the section below, needs this one
+											local below = XPerl_Options_Target_Options_TargetTargetTarget_TargetsTargetsTarget
+											XPerl_Options_EnableCheck(below, self:GetChecked())
+											below.Validate()
 											XPerl_Options_EnableSibling(self, "Level")
 											XPerl_Options_EnableSibling(self, "Values")
 											XPerl_Options_EnableSibling(self, "Percent")
@@ -6727,159 +6194,23 @@
 								</Scripts>
 							</CheckButton>
 
-							<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
+							<!-- In the section's bottom left corner, just below the healer mode -->
+							<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+								<KeyValues>
+									<KeyValue key="auraSection" value="targettarget"/>
+								</KeyValues>
 								<Anchors>
-									<Anchor point="TOP" relativeTo="$parent_TargetsTarget" relativePoint="BOTTOMRIGHT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
+									<Anchor point="BOTTOMLEFT">
+										<Offset><AbsDimension x="5" y="4"/></Offset>
 									</Anchor>
 								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_BUFFS")
-										self.flashFrame = XPerl_TargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettarget.buffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_TargetTarget_Reset
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "BigBuffs")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-							
-							<CheckButton name="$parent_Debuffs" inherits="XPerlCheckButtonTemplate">
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="TOPRIGHT">
-										<Offset><AbsDimension x="160" y="5"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_DEBUFFS")
-										self.flashFrame = XPerl_TargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettarget.debuffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_TargetTarget_Reset
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "BigDebuffs")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-							
-							<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Debuffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_BIGDEBUFFS")
-										self.flashFrame = XPerl_TargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettarget.debuffs"
-										self.configIndex = "big"
-										self.configClick = function()
-											XPerlDB.targettargettarget.debuffs.big = XPerlDB.targettarget.debuffs.big
-											XPerl_TargetTarget_Reset()
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-							
-							<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_BIGBUFFS")
-										self.flashFrame = XPerl_TargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettarget.buffs"
-										self.configIndex = "big"
-										self.configClick = function()
-											XPerlDB.targettargettarget.buffs.big = XPerlDB.targettarget.buffs.big
-											XPerl_TargetTarget_Reset()
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="-11"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_BUFFSABOVE")
-										self.flashFrame = XPerl_TargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettarget.buffs"
-										self.configIndex = "above"
-										self.configClick = function()
-													XPerlDB.targettargettarget.buffs.above = XPerlDB.targettarget.buffs.above
-													XPerl_TargetTarget_Reset()
-												end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_TargetsTargetsTarget" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Above" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETS_TARGETS_TARGET")
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "TTTBuffs")
-										end
-										self.flashFrame = XPerl_TargetTargetTarget
-										self.configBase = "XPerlDB.targettargettarget"
-										self.configIndex = "enable"
-										self.configClick = function()
-											XPerlDB.targettargettarget.debuffs.enable = XPerlDB.targettargettarget.buffs.enable
-											XPerl_TargetTarget_Reset()
-										end
-										XPerl_Options_RegisterProtected(self)
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_TTTBuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_TargetsTargetsTarget" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										_G[self:GetName().."Text"]:SetWidth(160)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGETTARGET_BUFFS")
-										self.flashFrame = XPerl_TargetTargetTargetbuffFrame
-										self.configBase = "XPerlDB.targettargettarget.buffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
+							</Frame>
 
 							<CheckButton name="$parent_Level" inherits="XPerlCheckButtonTemplate">
 								<Size><AbsDimension x="26" y="26"/></Size>
 								<Anchors>
-									<Anchor point="TOPRIGHT" relativeTo="$parent_TTTBuffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
+									<Anchor point="TOPLEFT" relativeTo="$parent_TargetsTarget" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="4" y="6"/></Offset>
 									</Anchor>
 								</Anchors>
 								<Scripts>
@@ -6888,10 +6219,7 @@
 										self.flashFrame = XPerl_TargetTargetlevelFrame
 										self.configBase = "XPerlDB.targettarget"
 										self.configIndex = "level"
-										self.configClick = function()
-													XPerlDB.targettargettarget.level = XPerlDB.targettarget.level
-													XPerl_TargetTarget_Reset()
-												end
+										self.configClick = XPerl_TargetTarget_Reset
 										XPerl_Options_RegisterProtected(self)
 									</OnLoad>
 								</Scripts>
@@ -6907,13 +6235,10 @@
 								<Scripts>
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_MANA")
-										self.flashFrame = {XPerl_TargetTargetstatsFramemanaBar, XPerl_TargetTargetTargetstatsFramemanaBar}
+										self.flashFrame = XPerl_TargetTargetstatsFramemanaBar
 										self.configBase = "XPerlDB.targettarget"
 										self.configIndex = "mana"
-										self.configClick = function()
-													XPerlDB.targettargettarget.mana = XPerlDB.targettarget.mana
-													XPerl_TargetTarget_Reset()
-												end
+										self.configClick = XPerl_TargetTarget_Reset
 									</OnLoad>
 								</Scripts>
 							</CheckButton>
@@ -6928,13 +6253,10 @@
 								<Scripts>
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_VALUES")
-										self.flashFrame = {XPerl_TargetTargetstatsFramehealthBartext, XPerl_TargetTargetstatsFramemanaBartext, XPerl_TargetTargetTargetstatsFramehealthBartext, XPerl_TargetTargetTargetstatsFramemanaBartext}
+										self.flashFrame = {XPerl_TargetTargetstatsFramehealthBartext, XPerl_TargetTargetstatsFramemanaBartext}
 										self.configBase = "XPerlDB.targettarget"
 										self.configIndex = "values"
-										self.configClick = function()
-													XPerlDB.targettargettarget.values = XPerlDB.targettarget.values
-													XPerl_TargetTarget_Reset()
-												end
+										self.configClick = XPerl_TargetTarget_Reset
 									</OnLoad>
 								</Scripts>
 							</CheckButton>
@@ -6949,13 +6271,10 @@
 								<Scripts>
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_PERCENT")
-										self.flashFrame = {XPerl_TargetTargetstatsFramehealthBarpercent, XPerl_TargetTargetstatsFramemanaBarpercent, XPerl_TargetTargetTargetstatsFramehealthBarpercent, XPerl_TargetTargetTargetstatsFramemanaBarpercent}
+										self.flashFrame = {XPerl_TargetTargetstatsFramehealthBarpercent, XPerl_TargetTargetstatsFramemanaBarpercent}
 										self.configBase = "XPerlDB.targettarget"
 										self.configIndex = "percent"
-										self.configClick = function()
-													XPerlDB.targettargettarget.percent = XPerlDB.targettarget.percent
-													XPerl_TargetTarget_Reset()
-												end
+										self.configClick = XPerl_TargetTarget_Reset
 										XPerl_Options_RegisterProtected(self)
 									</OnLoad>
 								</Scripts>
@@ -6973,10 +6292,7 @@
 										self:OnBackdropLoaded()
 										self.configBase = "XPerlDB.targettarget"
 										self.configIndex = "scale"
-										self.configClick = function()
-													XPerlDB.targettargettarget.scale = XPerlDB.targettarget.scale
-													XPerl_TargetTarget_Reset()
-												end
+										self.configClick = XPerl_TargetTarget_Reset
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_SCALE")
 										XPerl_Options_RegisterScalingSlider(self)
 									</OnLoad>
@@ -7008,7 +6324,6 @@
 										if (not XPerlDB) then return end
 										if (XPerlDB.targettarget.size.width ~= value) then
 											XPerlDB.targettarget.size.width = value
-											XPerlDB.targettargettarget.size.width = value
 											XPerl_TargetTarget_Reset()
 										end
 										_G[self:GetName().."Current"]:SetText(value)
@@ -7026,13 +6341,11 @@
 										self.getEnable = function() return XPerlDB.targettarget.healerMode.enable end
 										self.setEnable = function(n)
 													XPerlDB.targettarget.healerMode.enable = n
-													XPerlDB.targettargettarget.healerMode.enable = n
 													XPerl_TargetTarget_Reset()
 												end
 										self.getType = function() return XPerlDB.targettarget.healerMode.type end
 										self.setType = function(n)
 													XPerlDB.targettarget.healerMode.type = n
-													XPerlDB.targettargettarget.healerMode.type = n
 													XPerl_TargetTarget_Reset()
 												end
 									</OnLoad>
@@ -7041,348 +6354,239 @@
 						</Frames>
 					</Frame>
 
-					<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
+					<!-- The target's target's target: the section above with that frame's own settings -->
+					<Frame name="$parent_TargetTargetTarget" inherits="BackdropTemplate">
+						<Scripts>
+							<OnShow>
+								if (not XPerl_TargetTargetTarget) then
+									self:Hide()
+								end
+							</OnShow>
+						</Scripts>
+						<KeyValues>
+							<KeyValue key="backdropInfo" value="XPERL_BACKDROP_OPTIONS_AREA" type="global"/>
+						</KeyValues>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="$parent_TargetTarget" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="-3"/></Offset>
+								<Offset><AbsDimension x="0" y="-4"/></Offset>
+							</Anchor>
+							<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs">
+								<Offset><AbsDimension x="-5" y="5"/></Offset>
 							</Anchor>
 						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BUFFS_ENABLE")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Target_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Castable")
-									XPerl_Options_EnableSibling(self, "OnlyMyBuffs")
-									XPerl_Options_EnableSibling(self, "BigBuffs")
-									XPerl_Options_EnableSibling(self, "BigBuffsStealable")
-									XPerl_Options_EnableSibling(self, "BuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+						<Frames>
+							<Button name="$parent_Title">
+								<Size>
+									<AbsDimension x="60" y="10"/>
+								</Size>
+								<Anchors>
+									<Anchor point="TOPLEFT">
+										<Offset><AbsDimension x="3" y="-3"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Layers>
+									<Layer level="ARTWORK">
+										<FontString name="$parentText" inherits="GameFontNormalSmall" text="XPERL_CONF_TARGETTARGETTARGET_OPTIONS">
+										<Color r="1" g="1" b="1" a="1" />
+											<Anchors>
+												<Anchor point="LEFT" />
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+							</Button>
 
-					<CheckButton name="$parent_Castable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_CASTABLE")
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "castable"
-								self.configClick = function()
-										XPerlDB.targettarget.buffs.castable = XPerlDB.target.buffs.castable
-										XPerlDB.targettargettarget.buffs.castable = XPerlDB.target.buffs.castable
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<CheckButton name="$parent_TargetsTargetsTarget" inherits="XPerlCheckButtonTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parent_Title">
+										<Offset><AbsDimension x="0" y="-3"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETS_TARGETS_TARGET")
+										-- The frame also needs the target's target, whose check box is in the section above
+										self.Validate = function()
+											local owner = XPerl_Options_Target_Options_TargetTarget_TargetsTarget
+											XPerl_Options_EnableSibling(self, "Level", owner)
+											XPerl_Options_EnableSibling(self, "Values", owner)
+											XPerl_Options_EnableSibling(self, "Percent", owner)
+											XPerl_Options_EnableSibling(self, "Mana", owner)
+											XPerl_Options_EnableSibling(self, "ScaleTTT", owner)
+											XPerl_Options_EnableSibling(self, "Width", owner)
+											XPerl_Options_EnableSibling(self, "Healer_Healer", owner)
+											XPerl_Options_EnableSibling(self, "Healer_DeficitOnly", "Healer_Healer")
+											XPerl_Options_EnableSibling(self, "Healer_DeficitMax", "Healer_Healer")
+											XPerl_Options_EnableSibling(self, "Healer_CurMaxDeficit", "Healer_Healer")
+										end
+										self.flashFrame = XPerl_TargetTargetTarget
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "enable"
+										self.configClick = XPerl_TargetTarget_Reset
+										XPerl_Options_RegisterProtected(self)
+									</OnLoad>
+								</Scripts>
+							</CheckButton>
 
-					<CheckButton name="$parent_OnlyMyBuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Castable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_ONLYMYBUFFS")
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "onlyMine"
-								self.configClick = function()
-										XPerlDB.targettarget.buffs.onlyMine = XPerlDB.target.buffs.onlyMine
-										XPerlDB.targettargettarget.buffs.onlyMine = XPerlDB.target.buffs.onlyMine
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<!-- In the section's bottom left corner, just below the healer mode -->
+							<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+								<KeyValues>
+									<KeyValue key="auraSection" value="targettargettarget"/>
+								</KeyValues>
+								<Anchors>
+									<Anchor point="BOTTOMLEFT">
+										<Offset><AbsDimension x="5" y="4"/></Offset>
+									</Anchor>
+								</Anchors>
+							</Frame>
 
-					<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_OnlyMyBuffs" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BIGBUFFS")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<CheckButton name="$parent_Level" inherits="XPerlCheckButtonTemplate">
+								<Size><AbsDimension x="26" y="26"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_TargetsTargetsTarget" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="4" y="6"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_LEVEL")
+										self.flashFrame = XPerl_TargetTargetTargetlevelFrame
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "level"
+										self.configClick = XPerl_TargetTarget_Reset
+										XPerl_Options_RegisterProtected(self)
+									</OnLoad>
+								</Scripts>
+							</CheckButton>
 
-					<CheckButton name="$parent_BigBuffsStealable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BIGSTEALABLE")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "bigStealable"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<CheckButton name="$parent_Mana" inherits="XPerlCheckButtonTemplate">
+								<Size><AbsDimension x="26" y="26"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Level" relativePoint="TOPRIGHT">
+										<Offset><AbsDimension x="50" y="0"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_MANA")
+										self.flashFrame = XPerl_TargetTargetTargetstatsFramemanaBar
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "mana"
+										self.configClick = XPerl_TargetTarget_Reset
+									</OnLoad>
+								</Scripts>
+							</CheckButton>
 
-					<CheckButton name="$parent_Debuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="100" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_DEBUFFS_ENABLE")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.debuffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Target_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Curable")
-									XPerl_Options_EnableSibling(self, "OnlyMyDebuffs")
-									XPerl_Options_EnableSibling(self, "BigDebuffs")
-									XPerl_Options_EnableSibling(self, "DebuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<CheckButton name="$parent_Values" inherits="XPerlCheckButtonTemplate">
+								<Size><AbsDimension x="26" y="26"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Level" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="0" y="7"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_VALUES")
+										self.flashFrame = {XPerl_TargetTargetTargetstatsFramehealthBartext, XPerl_TargetTargetTargetstatsFramemanaBartext}
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "values"
+										self.configClick = XPerl_TargetTarget_Reset
+									</OnLoad>
+								</Scripts>
+							</CheckButton>
 
-					<CheckButton name="$parent_Curable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Debuffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_CURABLE")
-								self.configBase = "XPerlDB.target.debuffs"
-								self.configIndex = "curable"
-								self.configClick = XPerl_Target_Reset
-								self.configClick = function()
-										XPerlDB.targettarget.debuffs.curable = XPerlDB.target.debuffs.curable
-										XPerlDB.targettargettarget.debuffs.curable = XPerlDB.target.debuffs.curable
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<CheckButton name="$parent_Percent" inherits="XPerlCheckButtonTemplate">
+								<Size><AbsDimension x="26" y="26"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Values" relativePoint="TOPRIGHT">
+										<Offset><AbsDimension x="50" y="0"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_PERCENT")
+										self.flashFrame = {XPerl_TargetTargetTargetstatsFramehealthBarpercent, XPerl_TargetTargetTargetstatsFramemanaBarpercent}
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "percent"
+										self.configClick = XPerl_TargetTarget_Reset
+										XPerl_Options_RegisterProtected(self)
+									</OnLoad>
+								</Scripts>
+							</CheckButton>
 
-					<CheckButton name="$parent_OnlyMyDebuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Curable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_ONLYMYDEBUFFS")
-								self.configBase = "XPerlDB.target.debuffs"
-								self.configIndex = "onlyMine"
-								self.configClick = function()
-										XPerlDB.targettarget.debuffs.onlyMine = XPerlDB.target.debuffs.onlyMine
-										XPerlDB.targettargettarget.debuffs.onlyMine = XPerlDB.target.debuffs.onlyMine
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+							<Slider name="$parent_ScaleTTT" inherits="XPerlSlider">
+								<Size><AbsDimension x="120" y="16"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Values" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="0" y="-10"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										self:OnBackdropLoaded()
+										self.configBase = "XPerlDB.targettargettarget"
+										self.configIndex = "scale"
+										self.configClick = XPerl_TargetTarget_Reset
+										XPerl_OptionsSetMyText(self, "XPERL_EDITMODE_SCALE")
+										XPerl_Options_RegisterScalingSlider(self)
+									</OnLoad>
+								</Scripts>
+							</Slider>
 
-					<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_OnlyMyDebuffs" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BIGDEBUFFS")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.debuffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffsStealable" relativePoint="BOTTOMLEFT">
-								<Offset>
-									<AbsDimension x="-24" y="-12"/>
-								</Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 38)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.target.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.target.buffs.size ~= value) then
-									XPerlDB.target.buffs.size = value
-									XPerlDB.targettarget.buffs.size = value
-									XPerlDB.targettargettarget.buffs.size = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-						<Size>
-							<AbsDimension x="120" y="16"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-								<Offset>
-									<AbsDimension x="10" y="0"/>
-								</Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 45)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_DEBUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.target.debuffs.size or XPerlDB.target.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.target.debuffs.size ~= value) then
-									XPerlDB.target.debuffs.size = value
-									XPerlDB.targettarget.debuffs.size = value
-									XPerlDB.targettargettarget.debuffs.size = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_BuffWrap" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="-3" y="-6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_WRAPBUFFS")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "wrap"
-								self.configClick = function()
-											XPerlDB.targettarget.buffs.wrap = XPerlDB.target.buffs.wrap
-											XPerlDB.targettargettarget.buffs.wrap = XPerlDB.target.buffs.wrap
-											XPerlDB.pettarget.buffs.wrap = XPerlDB.target.buffs.wrap
-											XPerl_Target_Reset()
+							<Slider name="$parent_Width" inherits="XPerlSlider">
+								<Size><AbsDimension x="120" y="16"/></Size>
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ScaleTTT" relativePoint="TOPRIGHT">
+										<Offset>
+											<AbsDimension x="10" y="0"/>
+										</Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										self:OnBackdropLoaded()
+										self:SetMinMaxValues(0, 100)
+										self:SetValueStep(1)
+										XPerl_SliderSetup(self)
+										XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGETTARGET_WIDTHBONUS")
+										XPerl_Options_RegisterProtected(self)
+									</OnLoad>
+									<OnShow>
+										self:SetValue(XPerlDB.targettargettarget.size.width or 0)
+									</OnShow>
+									<OnValueChanged>
+										if (not XPerlDB) then return end
+										if (XPerlDB.targettargettarget.size.width ~= value) then
+											XPerlDB.targettargettarget.size.width = value
 											XPerl_TargetTarget_Reset()
 										end
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "MaxRows")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_MaxRows" inherits="XPerlSlider">
-						<Size>
-							<AbsDimension x="120" y="16"/>
-						</Size>
-						<Anchors>
-							<Anchor point="LEFT" relativeTo="$parent_BuffWrap" relativePoint="RIGHT">
-								<Offset><AbsDimension x="80" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetScale(0.8)
-								self:SetMinMaxValues(1, 10)
-								self:SetValueStep(1)
-
-								local t = XPerl_Options_GetSibling("BuffWrap",self)
-								local t2 = _G[t:GetName().."Text"]
-								self:SetPoint("LEFT", t, "RIGHT", (t2:GetStringWidth() + 10) / 0.8, 0)
-
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BUFF_ROWS")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.target.buffs.rows or 2)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.target.buffs.rows ~= value) then
-									XPerlDB.target.buffs.rows = value
-									XPerlDB.targettarget.buffs.rows = value
-									XPerlDB.targettargettarget.buffs.rows = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffWrap" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_TARGET_BUFFSABOVE")
-								self.flashFrame = XPerl_TargetbuffFrame
-								self.configBase = "XPerlDB.target.buffs"
-								self.configIndex = "above"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+										_G[self:GetName().."Current"]:SetText(value)
+									</OnValueChanged>
+								</Scripts>
+							</Slider>
+							<Frame name="$parent_Healer" inherits="XPerl_Options_HealerModeTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeTo="$parent_ScaleTTT" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="0" y="-10"/></Offset>
+									</Anchor>
+								</Anchors>
+								<Scripts>
+									<OnLoad>
+										self.getEnable = function() return XPerlDB.targettargettarget.healerMode.enable end
+										self.setEnable = function(n)
+													XPerlDB.targettargettarget.healerMode.enable = n
+													XPerl_TargetTarget_Reset()
+												end
+										self.getType = function() return XPerlDB.targettargettarget.healerMode.type end
+										self.setType = function(n)
+													XPerlDB.targettargettarget.healerMode.type = n
+													XPerl_TargetTarget_Reset()
+												end
+									</OnLoad>
+								</Scripts>
+							</Frame>
+						</Frames>
+					</Frame>
 				</Frames>
 			</Frame>
 
@@ -7437,17 +6641,6 @@
 									XPerl_Options_EnableSibling(self, "Healer_DeficitMax", "Healer_Healer")
 									XPerl_Options_EnableSibling(self, "Healer_CurMaxDeficit", "Healer_Healer")
 									XPerl_Options_EnableSibling(self, "Width")
-									XPerl_Options_EnableSibling(self, "Buffs")
-									XPerl_Options_EnableSibling(self, "Debuffs")
-									XPerl_Options_EnableSibling(self, "BuffSize")
-									XPerl_Options_EnableSibling(self, "DebuffSize")
-									XPerl_Options_EnableSibling(self, "BuffWrap")
-									XPerl_Options_EnableSibling(self, "MaxRows")
-									XPerl_Options_EnableSibling(self, "Castable")
-									XPerl_Options_EnableSibling(self, "Curable")
-									XPerl_Options_EnableSibling(self, "Above")
-									XPerl_Options_EnableSibling(self, "BigBuffs")
-									XPerl_Options_EnableSibling(self, "BigDebuffs")
 								end
 							</OnLoad>
 						</Scripts>
@@ -7914,10 +7107,6 @@
 									<OnLoad>
 										XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_TARGET")
 										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "Buffs")
-											XPerl_Options_EnableSibling(self, "BigBuffs", "Buffs")
-											XPerl_Options_EnableSibling(self, "BigDebuffs", "Buffs")
-											XPerl_Options_EnableSibling(self, "Above", "Buffs")
 											XPerl_Options_EnableSibling(self, "Level")
 											XPerl_Options_EnableSibling(self, "Values")
 											XPerl_Options_EnableSibling(self, "Percent")
@@ -7938,91 +7127,22 @@
 								</Scripts>
 							</CheckButton>
 
-							<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
+							<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+								<KeyValues>
+									<KeyValue key="auraSection" value="focustarget"/>
+								</KeyValues>
 								<Anchors>
-									<Anchor point="TOP" relativeTo="$parent_TargetsTarget" relativePoint="BOTTOMRIGHT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
+									<Anchor point="TOPLEFT" relativeTo="$parent_TargetsTarget" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="4" y="2"/></Offset>
 									</Anchor>
 								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUSTARGET_BUFFS")
-										self.flashFrame = XPerl_FocusTargetbuffFrame
-										self.configBase = "XPerlDB.focustarget.buffs"
-										self.configIndex = "enable"
-										self.configClick = function()
-											XPerlDB.focustarget.debuffs.enable = XPerlDB.focustarget.buffs.enable
-											XPerl_TargetTarget_Reset()
-										end
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "Above")
-											XPerl_Options_EnableSibling(self, "BigBuffs")
-											XPerl_Options_EnableSibling(self, "BigDebuffs")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUSTARGET_BUFFSABOVE")
-										self.flashFrame = XPerl_FocusTargetbuffFrame
-										self.configBase = "XPerlDB.focustarget.buffs"
-										self.configIndex = "above"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_Above" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUSTARGET_BIGBUFFS")
-										self.flashFrame = XPerl_FocusTargetbuffFrame
-										self.configBase = "XPerlDB.focustarget.buffs"
-										self.configIndex = "big"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="TOPRIGHT">
-										<Offset><AbsDimension x="80" y="0"/></Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUSTARGET_BIGDEBUFFS")
-										self.flashFrame = XPerl_FocusTargetbuffFrame
-										self.configBase = "XPerlDB.focustarget.debuffs"
-										self.configIndex = "big"
-										self.configClick = XPerl_TargetTarget_Reset
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
+							</Frame>
 
 							<CheckButton name="$parent_Level" inherits="XPerlCheckButtonTemplate">
 								<Size><AbsDimension x="26" y="26"/></Size>
 								<Anchors>
-									<Anchor point="TOPRIGHT" relativeTo="$parent_BigBuffs" relativePoint="BOTTOM">
-										<Offset><AbsDimension x="0" y="7"/></Offset>
+									<Anchor point="TOPLEFT" relativeTo="$parent_Auras" relativePoint="BOTTOMLEFT">
+										<Offset><AbsDimension x="0" y="-2"/></Offset>
 									</Anchor>
 								</Anchors>
 								<Scripts>
@@ -8166,309 +7286,16 @@
 						</Frames>
 					</Frame>
 
-					<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+						<KeyValues>
+							<KeyValue key="auraSection" value="focus"/>
+						</KeyValues>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="$parent_FocusTarget" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="-3"/></Offset>
+								<Offset><AbsDimension x="0" y="-5"/></Offset>
 							</Anchor>
 						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BUFFS_ENABLE")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Target_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Castable")
-									XPerl_Options_EnableSibling(self, "OnlyMyBuffs")
-									XPerl_Options_EnableSibling(self, "BigBuffs")
-									XPerl_Options_EnableSibling(self, "BuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Castable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_CASTABLE")
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "castable"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_OnlyMyBuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Castable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_ONLYMYBUFFS")
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "onlyMine"
-								self.configClick = function()
-										XPerlDB.focustarget.buffs.onlyMine = XPerlDB.focus.buffs.onlyMine
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_OnlyMyBuffs" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BIGBUFFS")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Debuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="100" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_DEBUFFS_ENABLE")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.debuffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Target_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Curable")
-									XPerl_Options_EnableSibling(self, "OnlyMyDebuffs")
-									XPerl_Options_EnableSibling(self, "BigDebuffs")
-									XPerl_Options_EnableSibling(self, "DebuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Curable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Debuffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_CURABLE")
-								self.configBase = "XPerlDB.focus.debuffs"
-								self.configIndex = "curable"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_OnlyMyDebuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Curable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_ONLYMYDEBUFFS")
-								self.configBase = "XPerlDB.focus.debuffs"
-								self.configIndex = "onlyMine"
-								self.configClick = function()
-										XPerlDB.focustarget.debuffs.onlyMine = XPerlDB.focus.debuffs.onlyMine
-										XPerl_Target_Reset()
-										XPerl_TargetTarget_Reset()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BigDebuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_OnlyMyDebuffs" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BIGDEBUFFS")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.debuffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BigBuffs" relativePoint="BOTTOM">
-								<Offset>
-									<AbsDimension x="-24" y="-5"/>
-								</Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 38)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.focus.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.focus.buffs.size ~= value) then
-									XPerlDB.focus.buffs.size = value
-									XPerlDB.focustarget.buffs.size = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-						<Size>
-							<AbsDimension x="120" y="16"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-								<Offset>
-									<AbsDimension x="10" y="0"/>
-								</Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 45)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_DEBUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.focus.debuffs.size or XPerlDB.focus.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.focus.debuffs.size ~= value) then
-									XPerlDB.focus.debuffs.size = value
-									XPerlDB.focustarget.debuffs.size = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_BuffWrap" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="-3" y="-6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_WRAPBUFFS")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "wrap"
-								self.configClick = function()
-											XPerlDB.focustarget.buffs.wrap = XPerlDB.focus.buffs.wrap
-											XPerl_Target_Reset()
-											XPerl_TargetTarget_Reset()
-										end
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "MaxRows")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_MaxRows" inherits="XPerlSlider">
-						<Size>
-							<AbsDimension x="120" y="16"/>
-						</Size>
-						<Anchors>
-							<Anchor point="LEFT" relativeTo="$parent_BuffWrap" relativePoint="RIGHT">
-								<Offset><AbsDimension x="80" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetScale(0.8)
-								self:SetMinMaxValues(1, 10)
-								self:SetValueStep(1)
-
-								local t = XPerl_Options_GetSibling("BuffWrap",self)
-								local t2 = _G[t:GetName().."Text"]
-								self:SetPoint("LEFT", t, "RIGHT", (t2:GetStringWidth() + 10) / 0.8, 0)
-
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BUFF_ROWS")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.focus.buffs.rows or 2)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.focus.buffs.rows ~= value) then
-									XPerlDB.focus.buffs.rows = value
-									XPerlDB.focustarget.buffs.rows = value
-									XPerl_Target_Reset()
-									XPerl_TargetTarget_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_Above" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffWrap" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_FOCUS_BUFFSABOVE")
-								self.flashFrame = XPerl_FocusbuffFrame
-								self.configBase = "XPerlDB.focus.buffs"
-								self.configIndex = "above"
-								self.configClick = XPerl_Target_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+					</Frame>
 				</Frames>
 			</Frame>
 
@@ -8921,277 +7748,16 @@
 						</Scripts>
 					</Slider>
 
-					<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+						<KeyValues>
+							<KeyValue key="auraSection" value="party"/>
+						</KeyValues>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativePoint="TOP">
-								<Offset><AbsDimension x="0" y="-3"/></Offset>
+								<Offset><AbsDimension x="0" y="-5"/></Offset>
 							</Anchor>
 						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_BUFFS")
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.buffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Party_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Castable")
-									XPerl_Options_EnableSibling(self, "OnlyMyBuffs")
-									XPerl_Options_EnableSibling(self, "BuffSize")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Castable" inherits="XPerlCheckButtonTemplate">
-						<Size>
-							<AbsDimension x="26" y="26"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_Buffs" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_CASTABLE")
-								self.configBase = "XPerlDB.party.buffs"
-								self.configIndex = "castable"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_OnlyMyBuffs" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Castable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_ONLYMYBUFFS")
-								self.configBase = "XPerlDB.party.buffs"
-								self.configIndex = "onlyMine"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Debuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativeTo="$parent_OnlyMyBuffs" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_DEBUFFS")
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Curable")
-									XPerl_Options_EnableSibling(self, "Below")
-									XPerl_Options_EnableSibling(self, "HalfSize")
-									XPerl_Options_EnableSibling(self, "DebuffSize")
-								end
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.debuffs"
-								self.configIndex = "enable"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Curable" inherits="XPerlCheckButtonTemplate">
-						<Size>
-							<AbsDimension x="26" y="26"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_Debuffs" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_CURABLE")
-								self.configBase = "XPerlDB.party.debuffs"
-								self.configIndex = "curable"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Below" inherits="XPerlCheckButtonTemplate">
-						<Size>
-							<AbsDimension x="26" y="26"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Curable" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_DEBUFFSBELOW")
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.debuffs"
-								self.configIndex = "below"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_HalfSize" inherits="XPerlCheckButtonTemplate">
-						<Size>
-							<AbsDimension x="26" y="26"/>
-						</Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Below" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_DEBUFFSHALFSIZE")
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.debuffs"
-								self.configIndex = "halfSize"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_HalfSize" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="-13" y="-13"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 38)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_BUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.party.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.party.buffs.size ~= value) then
-									XPerlDB.party.buffs.size = value
-									XPerl_Party_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-						<Size><AbsDimension x="120" y="16"/></Size>
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-								<Offset><AbsDimension x="10" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetMinMaxValues(7, 45)
-								self:SetValueStep(1)
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_DEBUFF_SIZE")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.party.debuffs.size or XPerlDB.party.buffs.size)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.party.debuffs.size ~= value) then
-									XPerlDB.party.debuffs.size = value
-									XPerl_Party_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_BuffWrap" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="-3" y="-6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_WRAPBUFFS")
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.buffs"
-								self.configIndex = "wrap"
-								self.configClick = XPerl_Party_Reset
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "MaxRows")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<Slider name="$parent_MaxRows" inherits="XPerlSlider">
-						<Size>
-							<AbsDimension x="120" y="16"/>
-						</Size>
-						<Anchors>
-							<Anchor point="LEFT" relativeTo="$parent_BuffWrap" relativePoint="RIGHT">
-								<Offset><AbsDimension x="80" y="0"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								self:OnBackdropLoaded()
-								self:SetScale(0.8)
-								self:SetMinMaxValues(1, 10)
-								self:SetValueStep(1)
-
-								local t = XPerl_Options_GetSibling("BuffWrap",self)
-								local t2 = _G[t:GetName().."Text"]
-								self:SetPoint("LEFT", t, "RIGHT", (t2:GetStringWidth() + 10) / 0.8, 0)
-
-								XPerl_SliderSetup(self)
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_BUFF_ROWS")
-							</OnLoad>
-							<OnShow>
-								self:SetValue(XPerlDB.party.buffs.rows or 2)
-							</OnShow>
-							<OnValueChanged>
-								if (not XPerlDB) then return end
-								if (XPerlDB.party.buffs.rows ~= value) then
-									XPerlDB.party.buffs.rows = value
-									XPerl_Party_Reset()
-								end
-								_G[self:GetName().."Current"]:SetText(value)
-							</OnValueChanged>
-						</Scripts>
-					</Slider>
-
-					<CheckButton name="$parent_BigBuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffWrap" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_BIGBUFFS")
-								self.flashFrame = {XPerl_party1buffFrame, XPerl_party2buffFrame, XPerl_party3buffFrame, XPerl_party4buffFrame, XPerl_party5buffFrame}
-								self.configBase = "XPerlDB.party.buffs"
-								self.configIndex = "big"
-								self.configClick = XPerl_Party_Reset
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
+					</Frame>
 
 					<Frame name="$parent_PartyPets" inherits="BackdropTemplate">
 						<KeyValues>
@@ -9248,9 +7814,6 @@
 											XPerl_Options_EnableSibling(self, "PetLevel", "PetNames")
 											XPerl_Options_EnableSibling(self, "PetMana")
 											XPerl_Options_EnableSibling(self, "PetAbove")
-											XPerl_Options_EnableSibling(self, "PetBuffs")
-											XPerl_Options_EnableSibling(self, "BuffSize", "PetBuffs")
-											XPerl_Options_EnableSibling(self, "DebuffSize", "PetBuffs")
 										end
 										XPerl_Options_RegisterProtected(self)
 									</OnLoad>
@@ -9334,88 +7897,16 @@
 								</Scripts>
 							</CheckButton>
 
-							<CheckButton name="$parent_PetBuffs" inherits="XPerlCheckButtonTemplate">
-								<Size><AbsDimension x="26" y="26"/></Size>
+							<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+								<KeyValues>
+									<KeyValue key="auraSection" value="partypet"/>
+								</KeyValues>
 								<Anchors>
 									<Anchor point="TOPLEFT" relativeTo="$parent_PetAbove" relativePoint="BOTTOMLEFT">
-										<Offset><AbsDimension x="0" y="6"/></Offset>
+										<Offset><AbsDimension x="0" y="2"/></Offset>
 									</Anchor>
 								</Anchors>
-								<Scripts>
-									<OnLoad>
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_PETBUFFS")
-										self.flashFrame = {XPerl_partypet1nameFrame, XPerl_partypet2nameFrame, XPerl_partypet3nameFrame, XPerl_partypet4nameFrame, XPerl_partypet5nameFrame}
-										self.configBase = "XPerlDB.partypet.buffs"
-										self.configIndex = "enable"
-										self.configClick = XPerl_PartyPet_Reset
-										self.Validate = function()
-											XPerl_Options_EnableSibling(self, "BuffSize")
-											XPerl_Options_EnableSibling(self, "DebuffSize")
-										end
-									</OnLoad>
-								</Scripts>
-							</CheckButton>
-
-							<Slider name="$parent_BuffSize" inherits="XPerlSlider">
-								<Size><AbsDimension x="120" y="16"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_PetBuffs" relativePoint="BOTTOMLEFT">
-										<Offset>
-											<AbsDimension x="-13" y="-13"/>
-										</Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetMinMaxValues(5, 20)
-										self:SetValueStep(1)
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_PETBUFF_SIZE")
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.partypet.buffs.size)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.partypet.buffs.size ~= value) then
-											XPerlDB.partypet.buffs.size = value
-											XPerl_Party_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
-							<Slider name="$parent_DebuffSize" inherits="XPerlSlider">
-								<Size><AbsDimension x="120" y="16"/></Size>
-								<Anchors>
-									<Anchor point="TOPLEFT" relativeTo="$parent_BuffSize" relativePoint="TOPRIGHT">
-										<Offset>
-											<AbsDimension x="10" y="0"/>
-										</Offset>
-									</Anchor>
-								</Anchors>
-								<Scripts>
-									<OnLoad>
-										self:OnBackdropLoaded()
-										self:SetMinMaxValues(5, 20)
-										self:SetValueStep(1)
-										XPerl_SliderSetup(self)
-										XPerl_OptionsSetMyText(self, "XPERL_CONF_PARTY_PETDEBUFF_SIZE")
-									</OnLoad>
-									<OnShow>
-										self:SetValue(XPerlDB.partypet.debuffs.size or XPerlDB.partypet.buffs.size)
-									</OnShow>
-									<OnValueChanged>
-										if (not XPerlDB) then return end
-										if (XPerlDB.partypet.debuffs.size ~= value) then
-											XPerlDB.partypet.debuffs.size = value
-											XPerl_Party_Reset()
-										end
-										_G[self:GetName().."Current"]:SetText(value)
-									</OnValueChanged>
-								</Scripts>
-							</Slider>
+							</Frame>
 						</Frames>
 					</Frame>
 				</Frames>
@@ -9449,12 +7940,6 @@
 									XPerl_Options_EnableSibling(self, "HealthText")
 									XPerl_Options_EnableSibling(self, "Percent", "HealthText")
 									XPerl_Options_EnableSibling(self, "Values", "HealthText")
-									XPerl_Options_EnableSibling(self, "Buffs")
-									XPerl_Options_EnableSibling(self, "Debuffs")
-									XPerl_Options_EnableSibling(self, "Castable")
-									XPerl_Options_EnableSibling(self, "BuffsRight")
-									XPerl_Options_EnableSibling(self, "BuffsInside", "BuffsRight")
-									XPerl_Options_EnableSibling(self, "BuffsUntilDebuffed")
 									XPerl_Options_EnableSibling(self, "Healer")
 									for i = 1,11 do		-- Group check boxes Grp1..Grp11 (class rows are separate)
 										XPerl_Options_EnableSibling(self, "Groups_Grp"..i)
@@ -9753,130 +8238,9 @@
 						</Scripts>
 					</CheckButton>
 
-					<CheckButton name="$parent_Buffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativeTo="$parent_ManaPercent" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_RAID_BUFFS")
-								self.configBase = "XPerlDB.raid.buffs"
-								self.configIndex = "enable"
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Castable", "or", _G[self:GetParent():GetName().."_Debuffs"])
-								end
-								self.configClick = function()
-										if (XPerlDB.raid.buffs.enable) then
-											XPerlDB.raid.debuffs.enable = false
-											_G[self:GetParent():GetName().."_Debuffs"]:SetChecked(0)
-										end
-										self.Validate()
-										XPerl_Raid_OptionActions()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Debuffs" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_Buffs" relativePoint="BOTTOMLEFT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_RAID_DEBUFFS")
-								self.configBase = "XPerlDB.raid.debuffs"
-								self.configIndex = "enable"
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "Castable", "or", "Buffs")
-								end
-								self.configClick = function()
-										if (XPerlDB.raid.debuffs.enable) then
-											XPerlDB.raid.buffs.enable = false
-											_G[self:GetParent():GetName().."_Buffs"]:SetChecked(0)
-										end
-										self.Validate()
-										XPerl_Raid_OptionActions()
-									end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_Castable" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_Debuffs" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_RAID_CASTABLE")
-								self.configBase = "XPerlDB.raid.buffs"
-								self.configIndex = "castable"
-								self.configClick = XPerl_Raid_OptionActions
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffsRight" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativeTo="$parent_Castable" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_RAID_BUFFSRIGHT")
-								self.configBase = "XPerlDB.raid.buffs"
-								self.configIndex = "right"
-								self.configClick = XPerl_Raid_OptionActions
-								self.Validate = function()
-									XPerl_Options_EnableSibling(self, "BuffsInside")
-								end
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffsInside" inherits="XPerlCheckButtonTemplate">
-						<Size><AbsDimension x="26" y="26"/></Size>
-						<Anchors>
-							<Anchor point="TOP" relativeTo="$parent_BuffsRight" relativePoint="BOTTOMRIGHT">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_RAID_BUFFSINSIDE")
-								self.configBase = "XPerlDB.raid.buffs"
-								self.configIndex = "inside"
-								self.configClick = XPerl_Raid_OptionActions
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
-					<CheckButton name="$parent_BuffsUntilDebuffed" inherits="XPerlCheckButtonTemplate">
-						<Anchors>
-							<Anchor point="TOPRIGHT" relativeTo="$parent_BuffsInside" relativePoint="BOTTOM">
-								<Offset><AbsDimension x="0" y="6"/></Offset>
-							</Anchor>
-						</Anchors>
-						<Scripts>
-							<OnLoad>
-								XPerl_OptionsSetMyText(self, "XPERL_CONF_BUFFSUNTILDEBUFFED")
-								self.configBase = "XPerlDB.raid.buffs"
-								self.configIndex = "untilDebuffed"
-								self.configClick = XPerl_Raid_OptionActions
-							</OnLoad>
-						</Scripts>
-					</CheckButton>
-
 					<CheckButton name="$parent_Healer" inherits="XPerlCheckButtonTemplate">
 						<Anchors>
-							<Anchor point="TOPLEFT" relativeTo="$parent_BuffsUntilDebuffed" relativePoint="BOTTOMLEFT">
+							<Anchor point="TOPRIGHT" relativeTo="$parent_ManaPercent" relativePoint="BOTTOM">
 								<Offset><AbsDimension x="0" y="6"/></Offset>
 							</Anchor>
 						</Anchors>
@@ -9889,6 +8253,17 @@
 							</OnLoad>
 						</Scripts>
 					</CheckButton>
+
+					<Frame name="$parent_Auras" inherits="XPerl_Options_AuraLinkTemplate">
+						<KeyValues>
+							<KeyValue key="auraSection" value="raid"/>
+						</KeyValues>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="$parent_Healer" relativePoint="BOTTOMLEFT">
+								<Offset><AbsDimension x="0" y="-2"/></Offset>
+							</Anchor>
+						</Anchors>
+					</Frame>
 
 					<Frame name="$parent_Groups" inherits="BackdropTemplate">
 						<Scripts>
@@ -10532,6 +8907,79 @@
 						</Scripts>
 					</Slider>
 				</Frames>
+			</Frame>
+
+			-- Auras Options: the buff and debuff rows of a frame type, built by XPerl_Options_Auras_OnShow
+			<Frame name="$parent_Auras_Options" hidden="true">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Tabs"/>
+					<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs"/>
+				</Anchors>
+
+				<Frames>
+					<Frame name="$parent_Frame" inherits="UIDropDownMenuTemplate" enableMouse="true">
+						<Anchors>
+							<Anchor point="TOPLEFT">
+								<Offset><AbsDimension x="-9" y="-20"/></Offset>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="BACKGROUND">
+								<FontString name="$parentLabel" inherits="GameFontNormalSmall" text="XPERL_CONF_AURA_FRAME">
+									<Anchors>
+										<Anchor point="BOTTOMLEFT" relativePoint="TOPLEFT">
+											<Offset>
+												<AbsDimension x="21" y="3"/>
+											</Offset>
+										</Anchor>
+									</Anchors>
+								</FontString>
+							</Layer>
+						</Layers>
+						<Scripts>
+							<OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_RIGHT", -15, 0)
+								GameTooltip:SetText(XPERL_CONF_AURA_FRAME_DESC, nil, nil, nil, nil, true)
+								_G[self:GetName().."Label"]:SetTextColor(HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b)
+							</OnEnter>
+							<OnLeave>
+								_G[self:GetName().."Label"]:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b)
+								GameTooltip:Hide()
+							</OnLeave>
+						</Scripts>
+					</Frame>
+				</Frames>
+				<Scripts>
+					<OnShow function="XPerl_Options_Auras_OnShow"/>
+				</Scripts>
+			</Frame>
+
+			-- Boss Options and Arena Options: the settings of the frame type's Edit Mode dialog, built by
+			-- XPerl_Options_Stack_OnShow
+			<Frame name="$parent_Boss_Options" hidden="true">
+				<KeyValues>
+					<KeyValue key="frameKey" value="boss"/>
+				</KeyValues>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Tabs"/>
+					<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs"/>
+				</Anchors>
+				<Scripts>
+					<OnShow function="XPerl_Options_Stack_OnShow"/>
+				</Scripts>
+			</Frame>
+
+			<Frame name="$parent_Arena_Options" hidden="true">
+				<KeyValues>
+					<KeyValue key="frameKey" value="arena"/>
+				</KeyValues>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="XPerl_Options_Area_Tabs"/>
+					<Anchor point="BOTTOMRIGHT" relativeTo="XPerl_Options_Area_Tabs"/>
+				</Anchors>
+				<Scripts>
+					<OnShow function="XPerl_Options_Stack_OnShow"/>
+				</Scripts>
 			</Frame>
 
 			-- Frames Options

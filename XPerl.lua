@@ -1735,7 +1735,8 @@ end
 -- auras at all, but a container still shows them: X-Perl picks the filters, sizes and placement, and the
 -- client fills in the icons.
 --
--- Each unit frame gets a buff container and a debuff container on its buffFrame, each holding a group for
+-- Each unit frame gets a buff container and a debuff container, each with its own settings and in a holder
+-- of its own (buffFrame, debuffFrame) that the frame places. A container holds a group for
 -- the player's own auras followed by one for everybody else's (or a single group, for raid frames). Icons
 -- are built AURA_ICON pixels square and the container is scaled to the configured size; own auras can be
 -- drawn double size. Once a container lays out auras its size is secret, so the only thing anchored to one
@@ -1787,7 +1788,7 @@ local AuraGroupCandidates = {
 	debuffs = {},
 }
 
--- Debuffs left off aura rows: seasonal ones when conf.buffs.ignoreSeasonal is set, and on raid frames also
+-- Debuffs left off aura rows: seasonal ones when conf.debuffs.ignoreSeasonal is set, and on raid frames also
 -- the lockout ones. Only spells the client never keeps secret can be filtered by ID on friendly units.
 local SeasonalDebuffIDs = {
 	[26004] = true,					-- Mistletoe
@@ -1819,23 +1820,26 @@ local SeasonalAndRaidDebuffIDs = {}
 for id in pairs(SeasonalDebuffIDs) do SeasonalAndRaidDebuffIDs[id] = true end
 for id in pairs(RaidIgnoredDebuffIDs) do SeasonalAndRaidDebuffIDs[id] = true end
 
--- AuraCountdownCurve
--- Countdown text only shows for the last conf.buffs.countdownStart seconds: its colour comes from a step
--- curve over the remaining time that turns transparent above that.
-local auraCountdownCurve, auraCountdownStart
-local function AuraCountdownCurve()
-	local start = tonumber(conf.buffs.countdownStart) or 20
-	if (not auraCountdownCurve) then
-		auraCountdownCurve = C_CurveUtil.CreateColorCurve()
-		auraCountdownCurve:SetType(Enum.LuaCurveType.Step)
+-- AuraCountdownCurve(kind)
+-- Countdown text only shows for the last conf.buffs.countdownStart (or conf.debuffs.countdownStart) seconds:
+-- its colour comes from a step curve over the remaining time that turns transparent above that. Buffs and
+-- debuffs have a curve each.
+local auraCountdownCurves, auraCountdownStarts = {}, {}
+local function AuraCountdownCurve(kind)
+	local start = tonumber(conf[kind].countdownStart) or 20
+	local curve = auraCountdownCurves[kind]
+	if (not curve) then
+		curve = C_CurveUtil.CreateColorCurve()
+		curve:SetType(Enum.LuaCurveType.Step)
+		auraCountdownCurves[kind] = curve
 	end
-	if (start ~= auraCountdownStart) then
-		auraCountdownStart = start
-		auraCountdownCurve:ClearPoints()
-		auraCountdownCurve:AddPoint(0, CreateColor(1, 1, 0, 1))
-		auraCountdownCurve:AddPoint(start, CreateColor(1, 1, 0, 0))
+	if (start ~= auraCountdownStarts[kind]) then
+		auraCountdownStarts[kind] = start
+		curve:ClearPoints()
+		curve:AddPoint(0, CreateColor(1, 1, 0, 1))
+		curve:AddPoint(start, CreateColor(1, 1, 0, 0))
 	end
-	return auraCountdownCurve
+	return curve
 end
 
 -- AuraCountdownFormatter
@@ -1891,7 +1895,7 @@ local function AuraButton_Style(button, style)
 	if (style.countdown and not external) then
 		button:SetDurationText(button.CountdownHolder.Countdown, {
 			textFormatter = AuraCountdownFormatter,
-			textColor = {curve = AuraCountdownCurve(), property = Enum.DurationTextBindingProperty.RemainingDuration},
+			textColor = {curve = AuraCountdownCurve(style.kind), property = Enum.DurationTextBindingProperty.RemainingDuration},
 		})
 		button.CountdownHolder:SetAlpha(1)
 	else
@@ -1944,12 +1948,12 @@ local function AuraButton_Init(button, kind, style, setup)
 end
 
 -- Auras_CreateContainer
-local function Auras_CreateContainer(self, kind, setup)
-	local container = CreateFrame("AuraContainer", nil, self.buffFrame, "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
+local function Auras_CreateContainer(holder, kind, setup)
+	local container = CreateFrame("AuraContainer", nil, holder, "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
 	local styles = {}
 	for i, key in ipairs((setup.single and AuraSingleGroupKeys or AuraGroupKeys)[kind]) do
 		if (CastableProcIDs or not AuraProcGroupStyle[key]) then
-			local style = {size = AURA_ICON}
+			local style = {size = AURA_ICON, kind = kind}
 			styles[key] = style
 			container:AddAuraGroup(key, (kind == "buffs") and "HELPFUL" or "HARMFUL", {
 				templateNames = {"XPerl_AuraButtonTemplate"},
@@ -2017,7 +2021,7 @@ local function Auras_ConfigureRow(self, kind)
 	local row = opts[kind]
 	local container = auras[kind]
 
-	local enabled = (row and row.enable) and true or false
+	local enabled = row.enable and true or false
 	container:SetEnabled(enabled)
 	if (not enabled) then
 		return
@@ -2027,18 +2031,14 @@ local function Auras_ConfigureRow(self, kind)
 	container:SetScale(scale)
 
 	local Dir = AnchorUtil.FlowDirection
-	container:SetFlowLayoutAxis(opts.vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal)
-	container:SetFlowLayoutAnchorPoint((opts.above and "BOTTOM" or "TOP")..(opts.flip and "RIGHT" or "LEFT"))
-	container:SetFlowLayoutGrowthDirection(opts.flip and Dir.Left or Dir.Right, opts.above and Dir.Up or Dir.Down)
+	container:SetFlowLayoutAxis(row.vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal)
+	container:SetFlowLayoutAnchorPoint((row.above and "BOTTOM" or "TOP")..(opts.flip and "RIGHT" or "LEFT"))
+	container:SetFlowLayoutGrowthDirection(opts.flip and Dir.Left or Dir.Right, row.above and Dir.Up or Dir.Down)
 
 	-- Line length is in the container's own (scaled) units. The row limit caps each group on its own (the
 	-- groups' aura counts are secret), so with more than one group showing, wrapped rows can run past it. A
 	-- one-row limit is kept by not wrapping at all: the line can then run past lineWidth instead.
-	local lineWidth = row.lineWidth
-	if (lineWidth == nil) then
-		lineWidth = opts.lineWidth
-	end
-	local lineSize = lineWidth and (lineWidth / scale) or nil
+	local lineSize = row.lineWidth and (row.lineWidth / scale) or nil
 	local oneRow = not row.max and row.rows and row.rows <= 1
 	container:SetFlowLayoutMaximumLineSize((not oneRow) and lineSize or nil)
 
@@ -2054,9 +2054,9 @@ local function Auras_ConfigureRow(self, kind)
 		local mine = as == "mine" or as == "all"
 		local big = (as == "mine" and row.big) or (as == "steal" and row.bigStealable)
 		style.size = big and (AURA_ICON * 2) or AURA_ICON
-		style.cooldown = opts.cooldown and (mine or opts.cooldownAny) and true or false
-		style.countdown = opts.countdown and (mine or opts.countdownAny) and true or false
-		style.external = style.countdown and opts.countdownExternal and true or false
+		style.cooldown = row.cooldown and (mine or row.cooldownAny) and true or false
+		style.countdown = row.countdown and (mine or row.countdownAny) and true or false
+		style.external = style.countdown and row.countdownExternal and true or false
 	end
 end
 
@@ -2097,7 +2097,7 @@ local function Auras_ApplyFilters(self)
 
 	for _, kind in ipairs({"buffs", "debuffs"}) do
 		local row = opts[kind]
-		if (row and row.enable) then
+		if (row.enable) then
 			local container = auras[kind]
 			local base, raid, onlyMine
 			if (kind == "buffs") then
@@ -2113,8 +2113,8 @@ local function Auras_ApplyFilters(self)
 			local exclude
 			if (kind == "debuffs") then
 				if (auras.setup.raid) then
-					exclude = conf.buffs.ignoreSeasonal and SeasonalAndRaidDebuffIDs or RaidIgnoredDebuffIDs
-				elseif (conf.buffs.ignoreSeasonal) then
+					exclude = conf.debuffs.ignoreSeasonal and SeasonalAndRaidDebuffIDs or RaidIgnoredDebuffIDs
+				elseif (conf.debuffs.ignoreSeasonal) then
 					exclude = SeasonalDebuffIDs
 				end
 			elseif (raid) then
@@ -2156,9 +2156,10 @@ local function Auras_ApplyFilters(self)
 end
 
 -- XPerl_Auras_Arrange
--- Places the rows. The first sits in the corner of self.buffFrame the rows grow away from, the second
--- follows it (below/above, or alongside with opts.across), unless opts.placeDebuffs puts the debuff
--- row somewhere of its own.
+-- Places the rows in their holders, each in the corner it grows away from. With opts.apart the rows are in
+-- different places and each takes its own holder's corner. Otherwise the unit frame has both holders in the
+-- same place: the first row takes the corner and the second follows it (below/above, or alongside with
+-- opts.across).
 function XPerl_Auras_Arrange(self)
 	local auras = self.auras
 	local opts = auras and auras.opts
@@ -2166,30 +2167,37 @@ function XPerl_Auras_Arrange(self)
 		return
 	end
 
-	local h = opts.flip and "RIGHT" or "LEFT"
-	local v = opts.above and "BOTTOM" or "TOP"
-	local point = v..h
-
-	local first, second = auras.buffs, auras.debuffs
-	if (not opts.placeDebuffs and (opts.order == "debuffs" or (opts.order == "reaction" and auras.hostile))) then
+	local first, second = "buffs", "debuffs"
+	if (not opts.apart and (opts.order == "debuffs" or (opts.order == "reaction" and auras.hostile))) then
 		first, second = second, first
 	end
 
-	-- A disabled row is empty and so has no size; the other row just takes its place
-	first:ClearAllPoints()
-	first:SetPoint(point, self.buffFrame, point, 0, 0)
-	second:ClearAllPoints()
-	if (opts.placeDebuffs) then
-		opts.placeDebuffs(self, second, point)
+	local h = opts.flip and "RIGHT" or "LEFT"
+	local above = opts[first].above
+	local v = above and "BOTTOM" or "TOP"
+	local point = v..h
+
+	local row = auras[first]
+	row:ClearAllPoints()
+	row:SetPoint(point, auras.holder[first], point, 0, 0)
+
+	local other = auras[second]
+	other:ClearAllPoints()
+	if (opts.apart) then
+		point = (opts[second].above and "BOTTOM" or "TOP")..h
+		other:SetPoint(point, auras.holder[second], point, 0, 0)
 	elseif (opts.across) then
-		second:SetPoint(point, first, v..(opts.flip and "LEFT" or "RIGHT"), opts.flip and -1 or 1, 0)
+		other:SetPoint(point, row, v..(opts.flip and "LEFT" or "RIGHT"), opts.flip and -1 or 1, 0)
 	else
-		second:SetPoint(point, first, (opts.above and "TOP" or "BOTTOM")..h, 0, opts.above and 2 or -2)
+		-- A disabled row is empty and so has no size; the other row just takes its place
+		other:SetPoint(point, row, (above and "TOP" or "BOTTOM")..h, 0, above and 2 or -2)
 	end
 end
 
 -- XPerl_Auras_Init(self, setup)
--- Creates the buff and debuff containers on self.buffFrame. setup (all optional):
+-- Creates the buff container on self.buffFrame, and the debuff container on a holder of its own,
+-- self.debuffFrame. That holder is a child of buffFrame, for its strata and visibility, and placed apart
+-- from it. setup (all optional):
 --	single		one group per row instead of own auras + everybody else's (raid frames)
 --	raid		raid frame rules (lockout debuffs left out)
 --	crop		trim the icon edges
@@ -2198,11 +2206,15 @@ end
 --	tooltipAnchor	GameTooltip anchor for the icons (default ANCHOR_BOTTOMRIGHT)
 function XPerl_Auras_Init(self, setup)
 	setup = setup or {}
+	local debuffFrame = CreateFrame("Frame", nil, self.buffFrame)
+	debuffFrame:SetSize(1, 1)
+	self.debuffFrame = debuffFrame
+
 	local auras = {setup = setup, style = {}, maxCount = {}, exclude = {}, enchants = {}, hostile = false,
-		outOfSight = false, unit = "none"}
+		outOfSight = false, unit = "none", holder = {buffs = self.buffFrame, debuffs = debuffFrame}}
 	self.auras = auras
-	auras.buffs, auras.style.buffs = Auras_CreateContainer(self, "buffs", setup)
-	auras.debuffs, auras.style.debuffs = Auras_CreateContainer(self, "debuffs", setup)
+	auras.buffs, auras.style.buffs = Auras_CreateContainer(self.buffFrame, "buffs", setup)
+	auras.debuffs, auras.style.debuffs = Auras_CreateContainer(debuffFrame, "debuffs", setup)
 
 	if (setup.enchants) then
 		local style = auras.style.buffs.mine
@@ -2217,19 +2229,22 @@ end
 
 -- XPerl_Auras_Configure(self, opts)
 -- (Re)applies the aura row settings:
---	buffs, debuffs	row settings, usually the frame's conf.buffs/conf.debuffs: enable, size, big (own auras
---			double size), bigStealable (buffs we can spellsteal double size), rows (with lineWidth; 1
---			keeps the row on one unwrapped line),
---			max (icon limit per group), lineWidth (this row's wrap width, false for none; overrides
---			opts.lineWidth), and castable (buffs), curable (debuffs), onlyMine
---	cooldown, cooldownAny, countdown, countdownAny	swipe/countdown on own auras, or on all of them
---	countdownExternal	the countdown is left to cooldown text add-ons (AuraButton_Style)
---	lineWidth	wrap width in the unit frame's pixels (nil: one line)
---	above, flip	rows grow upwards / right to left
---	vertical	icons stack in columns (lineWidth is the column height then)
+--	buffs, debuffs	the two rows, each with its own settings:
+--		enable, size
+--		big		own auras double size
+--		bigStealable	buffs we can spellsteal double size
+--		castable (buffs), curable (debuffs), onlyMine	filters
+--		lineWidth	wrap width in the unit frame's pixels (nil: one line)
+--		rows		row limit of a wrapped row (1 keeps it on one unwrapped line)
+--		max		icon limit per group, instead of the row limit
+--		above		the row grows upwards
+--		vertical	icons stack in columns (lineWidth is the column height then)
+--		cooldown, cooldownAny, countdown, countdownAny	swipe/countdown on own auras, or on all of them
+--		countdownExternal	the countdown is left to cooldown text add-ons (AuraButton_Style)
+--	flip		rows grow right to left
+--	apart		the rows are in different places, each in its own holder (XPerl_Auras_Arrange)
 --	order		"buffs" (default) or "debuffs" row first, or "reaction" (debuffs first on hostile units)
 --	across		the second row continues beside the first instead of below/above it
---	placeDebuffs	function(self, debuffContainer, point) placing the debuff row on its own
 function XPerl_Auras_Configure(self, opts)
 	local auras = self.auras
 	auras.opts = opts
@@ -2239,22 +2254,42 @@ function XPerl_Auras_Configure(self, opts)
 	XPerl_Auras_Arrange(self)
 	Auras_Restyle(self)
 
-	local shown = (opts.buffs and opts.buffs.enable) or (opts.debuffs and opts.debuffs.enable)
-	self.buffFrame:SetShown(shown and true or false)
+	self.buffFrame:SetShown((opts.buffs.enable or opts.debuffs.enable) and true or false)
 end
 
--- XPerl_Auras_UnitOptions(self, layout)
--- XPerl_Auras_Configure options for a regular unit frame: the rows come from self.conf and the shared
--- cooldown/countdown settings from conf.buffs; layout adds the frame's placement fields.
-function XPerl_Auras_UnitOptions(self, layout)
-	local opts = layout or {}
-	opts.buffs = self.conf.buffs
-	opts.debuffs = self.conf.debuffs
-	opts.cooldown = conf.buffs.cooldown
-	opts.cooldownAny = conf.buffs.cooldownAny
-	opts.countdown = conf.buffs.countdown
-	opts.countdownAny = conf.buffs.countdownAny
-	opts.countdownExternal = conf.buffs.countdownExternal
+-- Auras_UnitRow(row, set, timers, lineWidth)
+-- Fills a row's XPerl_Auras_Configure settings from a unit frame's conf.buffs or conf.debuffs (set) and that
+-- kind's timer settings for every frame (timers: conf.buffs or conf.debuffs)
+local function Auras_UnitRow(row, set, timers, lineWidth)
+	row.enable = set.enable
+	row.size = set.size
+	row.big = set.big
+	row.bigStealable = set.bigStealable
+	row.castable = set.castable
+	row.curable = set.curable
+	row.onlyMine = set.onlyMine
+	row.lineWidth = lineWidth
+	row.rows = set.rows
+	row.above = set.above
+	row.cooldown = timers.cooldown
+	row.cooldownAny = timers.cooldownAny
+	row.countdown = timers.countdown
+	row.countdownAny = timers.countdownAny
+	row.countdownExternal = timers.countdownExternal
+end
+
+-- XPerl_Auras_UnitOptions(self, buffWidth, debuffWidth)
+-- XPerl_Auras_Configure options for a regular unit frame, kept with the frame: each row from its own
+-- settings in self.conf, its timer settings for every frame, and its wrap width. The frame adds the rest.
+function XPerl_Auras_UnitOptions(self, buffWidth, debuffWidth)
+	local auras = self.auras
+	local opts = auras.unitOpts
+	if (not opts) then
+		opts = {buffs = {}, debuffs = {}}
+		auras.unitOpts = opts
+	end
+	Auras_UnitRow(opts.buffs, self.conf.buffs, conf.buffs, buffWidth)
+	Auras_UnitRow(opts.debuffs, self.conf.debuffs, conf.debuffs, debuffWidth)
 	return opts
 end
 

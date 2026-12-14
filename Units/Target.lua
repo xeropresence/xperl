@@ -144,14 +144,14 @@ function T:UpdatePower(event, ...)
 	end
 end
 
--- GetAuraLineWidth
+-- GetAuraLineWidth(set)
 -- Below the frame the creature type frame (or the portrait, when there's no mana bar) hangs lower than the
--- stats; the rows stay within the stats frame then
-function T:GetAuraLineWidth()
-	if (self.conf.buffs.wrap and not self.conf.buffs.above and (self.creatureTypeFrame:IsShown() or not self.statsFrame.manaBar:IsShown())) then
+-- stats; a row there stays within the stats frame then
+function T:GetAuraLineWidth(set)
+	if (set.wrap and not set.above and (self.creatureTypeFrame:IsShown() or not self.statsFrame.manaBar:IsShown())) then
 		return self.statsFrame:GetWidth()
 	end
-	return UF.GetAuraLineWidth(self)
+	return UF.GetAuraLineWidth(self, set)
 end
 
 ------------------------------------------------------------------------------

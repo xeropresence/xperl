@@ -83,26 +83,38 @@ One download covers both clients; each client loads its own TOC.
 
 - Buffs and debuffs are drawn by the game's own aura containers, so they stay
   visible in combat, encounters, keystones and PvP.
-- "Buff Countdown" shows bare seconds on aura icons, with tenths in the final second;
-  "Countdown Start" controls how early the number appears. "Timer Add-on" beside it
+- A frame's buffs and its debuffs are two separate rows with the same settings each:
+  on or off, icon size, wrapping and row limit, above the frame or below it (so one row
+  can sit above and the other below), "Castable Only" or "Curable Only", "Only Mine" and
+  "Big Own". Party frames can put either row beside the frame, raid frames either row
+  beside or below the bars, and the player frame hides Blizzard's buff frame and its debuff
+  frame separately. Set them up side by side in Options → Auras, where a dropdown picks the
+  frame type ("Aura Options" on a frame's own tab opens it for that frame), or in the
+  "Buffs" and "Debuffs" groups of a frame's Edit Mode dialog.
+  Settings from older versions, where the debuffs followed most of the buff row's
+  settings, are carried over so the frames look as before.
+- The cooldown indicator and the countdown are set for buffs and for debuffs separately,
+  for every frame (Options → Auras → "All Frames").
+- "Countdown" shows bare seconds on aura icons, with tenths in the final second;
+  "Countdown Start" controls how early the number appears. "Timer Add-on"
   leaves the countdown to a cooldown text add-on such as
   [tullaCTC](https://www.curseforge.com/wow/addons/tullactc) or
   [OmniCC GODMODE](https://www.curseforge.com/wow/addons/omnicc-godmode-midnight-forever):
   the icons then show the game's own cooldown numbers, styled by that add-on. With OmniCC
   GODMODE on Retail, `/reload` after switching "Timer Add-on" off, or the game's numbers
   stay on beside X-Perl's. The original OmniCC doesn't work on Retail since 12.0.
-- The stack count and countdown text grow with the icon: the row's buff or debuff size
-  sets them, and icons drawn double size ("Big Buffs", "Big Debuffs") get double size
-  text.
+- The stack count and countdown text grow with the icon: the row's icon size sets them,
+  and icons drawn double size ("Big Own", "Big Stealable Buffs") get double size text.
 - For a unit out of sight (in another zone, or beyond your view range) the game can't
   tell who cast an aura, so its auras aren't split into yours and everybody else's: each
   shows once at normal size, and a row set to show only your own auras stays empty.
-- "Castable Buffs Only" also shows the armour buffs critical heals leave: Inspiration for
+- "Castable Only" also shows the armour buffs critical heals leave: Inspiration for
   priests and Ancestral Fortitude for shamans, from your heals and other priests' or
-  shamans' alike ("Only My Buffs" still limits them to yours).
-- Party debuffs shown beside the frame keep the set "Party Debuff Size". "Wrap Lots" wraps
-  them at the frame's width; it no longer shrinks them to half size, as the game hides how
-  many debuffs a unit has.
+  shamans' alike ("Only Mine" still limits them to yours).
+- A party row shown beside the frame keeps its icon size; "Wrap" wraps it at the frame's
+  width.
+- Raid frames that show both buffs and debuffs in the same place share its icon limit:
+  debuffs first, buffs after them.
 - Status highlighting outlines a friendly unit's frame in red while it has aggro, marks
   your target, and highlights it in a debuff type's colour while it has a Magic, Curse,
   Disease or Poison debuff ("Debuffs", with "Only Curable" for debuffs you can cure;
@@ -161,7 +173,11 @@ so the target frame's counter shows "?" for other targets there.
 
 - **Options:** left-click the minimap button or type `/xperl`. While the options window
   is open, all frames are unlocked and empty frames show placeholders so you can see and
-  drag them. Right-click the minimap button for quick raid toggles. If you use a
+  drag them. Each frame type has a tab, boss and arena frames included; the Player,
+  Party and Raid alignment section on the left shows on the tabs of those frames, and on
+  the Boss and Arena tabs it has their scale, width and spacing. The
+  button above Frame Layout opens the game's settings on the selected tab's page.
+  Right-click the minimap button for quick raid toggles. If you use a
   LibDataBroker display, X-Perl also adds a launcher to it.
 - **Game settings:** Esc → Options → AddOns → X-Perl UnitFrames has the global settings
   and the frame switches, with a page per frame type below it holding that frame's
@@ -237,7 +253,7 @@ Under Options → Key Bindings → X-Perl:
 | Toggle Raid Sort by Class/Group | Switch the raid sort |
 | Toggle Raid Pets | Cycle all pets → hunter pets → warlock pets → off |
 | Toggle Buffs/Debuffs/none | Switch what the raid frames show |
-| Toggle Castable/Curable | Show only buffs you can cast or debuffs you can cure on the raid frames |
+| Toggle Castable/Curable | Show only buffs you can cast and debuffs you can cure on the raid frames |
 | Toggle Range Finder | Switch range fading on or off |
 
 ## Click casting

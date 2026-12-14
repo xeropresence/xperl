@@ -244,23 +244,23 @@ end
 -- Auras
 ------------------------------------------------------------------------------
 
--- PlaceAuras: above the portrait (or name), or below the portrait unless it is shorter than the stats
+-- PlaceAuraHolder: above the portrait (or name), or below the portrait unless it is shorter than the stats
 -- (the experience bar takes the stats below an unextended portrait)
-function P:PlaceAuras()
-	local c, bf = self.conf, self.buffFrame
-	bf:ClearAllPoints()
-	if (c.buffs.above) then
-		bf:SetPoint("BOTTOMLEFT", c.portrait and self.portraitFrame or self.nameFrame, "TOPLEFT", 3, 0)
+function P:PlaceAuraHolder(holder, set)
+	local c = self.conf
+	holder:ClearAllPoints()
+	if (set.above) then
+		holder:SetPoint("BOTTOMLEFT", c.portrait and self.portraitFrame or self.nameFrame, "TOPLEFT", 3, 0)
 	elseif (not c.extendPortrait and (self:XPShown() or not c.portrait or not c.name)) then
-		bf:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", 3, 0)
+		holder:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", 3, 0)
 	else
-		bf:SetPoint("TOPLEFT", self.portraitFrame, "BOTTOMLEFT", 3, 0)
+		holder:SetPoint("TOPLEFT", self.portraitFrame, "BOTTOMLEFT", 3, 0)
 	end
 end
 
--- GetAuraLineWidth: wrapped rows span the stats and the portrait (the level box sits outside the frame)
-function P:GetAuraLineWidth()
-	if (not self.conf.buffs.wrap) then
+-- GetAuraLineWidth(set): a wrapped row spans the stats and the portrait (the level box sits outside the frame)
+function P:GetAuraLineWidth(set)
+	if (not set.wrap) then
 		return nil
 	end
 	local w = self.statsFrame:GetWidth()

@@ -226,7 +226,7 @@ function P:ApplyTypeSettings()
 
 	self:UpdateTotems()
 
-	self:ShowBlizzardAuras(not (c.buffs.enable and c.buffs.hideBlizzard))
+	self:ShowBlizzardAuras(not (c.buffs.enable and c.buffs.hideBlizzard), not (c.debuffs.enable and c.debuffs.hideBlizzard))
 end
 
 -- OnActivate: a disabled player frame gives Blizzard's aura frames back, and hides the special bar (it can sit
@@ -234,7 +234,7 @@ end
 -- while X-Perl's player frame is in use).
 function P:OnActivate(on)
 	if (not on) then
-		self:ShowBlizzardAuras(true)
+		self:ShowBlizzardAuras(true, true)
 	elseif (not self.healBotOverridden and HealBot_Options_EnablePlayerFrame) then
 		self.healBotOverridden = true
 		HealBot_Options_EnablePlayerFrame = function() end
@@ -846,81 +846,76 @@ end
 local blizzHiddenParent = CreateFrame("Frame")
 blizzHiddenParent:Hide()
 
--- ShowBlizzardAuras(show)
--- Blizzard's frames are only touched to hide them, or to bring them back after we did
-function P:ShowBlizzardAuras(show)
-	if (InCombatLockdown()) then
-		XPerl_ProtectedCall(self.applySettingsDeferred)
-		return
-	end
-	for _, frame in pairs({BuffFrame, DebuffFrame}) do
-		if (show) then
-			if (frame.XPerlParent) then
-				frame:SetParent(frame.XPerlParent)
-				frame.XPerlParent = nil
-				frame:RegisterUnitEvent("UNIT_AURA", "player", "vehicle")
-				frame:Show()
-			end
-		else
-			frame:UnregisterEvent("UNIT_AURA")
-			frame:Hide()
-			if (not frame.XPerlParent) then
-				frame.XPerlParent = frame:GetParent()
-				frame:SetParent(blizzHiddenParent)
-			end
+-- ShowBlizzardFrame(frame, show)
+local function ShowBlizzardFrame(frame, show)
+	if (show) then
+		if (frame.XPerlParent) then
+			frame:SetParent(frame.XPerlParent)
+			frame.XPerlParent = nil
+			frame:RegisterUnitEvent("UNIT_AURA", "player", "vehicle")
+			frame:Show()
+		end
+	else
+		frame:UnregisterEvent("UNIT_AURA")
+		frame:Hide()
+		if (not frame.XPerlParent) then
+			frame.XPerlParent = frame:GetParent()
+			frame:SetParent(blizzHiddenParent)
 		end
 	end
 end
 
--- Row settings handed to XPerl_Auras_Configure: "Player Buffs" is the master switch for both rows, and the
--- wrap and row limit settings apply to both
-local buffRow, debuffRow = {}, {}
-local auraOpts = {buffs = buffRow, debuffs = debuffRow}
+-- ShowBlizzardAuras(buffs, debuffs)
+-- Whether Blizzard's BuffFrame and its DebuffFrame show: each is only touched to hide it, or to bring it back
+-- after we did
+function P:ShowBlizzardAuras(buffs, debuffs)
+	if (InCombatLockdown()) then
+		XPerl_ProtectedCall(self.applySettingsDeferred)
+		return
+	end
+	ShowBlizzardFrame(BuffFrame, buffs)
+	ShowBlizzardFrame(DebuffFrame, debuffs)
+end
 
--- GetAuraLineWidth: wrapped rows span the frame, less the holder's indent
-function P:GetAuraLineWidth()
-	if (pconf.buffs.wrap) then
+-- GetAuraLineWidth(set): a wrapped row spans the frame, less the holder's indent
+function P:GetAuraLineWidth(set)
+	if (set.wrap) then
 		return self:GetWidth() - 3
 	end
 end
 
--- ConfigureAuras
-function P:ConfigureAuras()
-	local buffs, debuffs = pconf.buffs, pconf.debuffs
-
-	buffRow.enable = buffs.enable
-	buffRow.size = buffs.size
-	buffRow.rows = buffs.rows
-	-- An explicit icon cap overrides the row limit, so the buff count only applies to an unwrapped row
-	buffRow.max = (not buffs.wrap) and buffs.count or nil
-
-	debuffRow.enable = buffs.enable and debuffs.enable
-	debuffRow.size = debuffs.size
-	debuffRow.rows = buffs.rows
-
-	auraOpts.cooldown = conf.buffs.cooldown and buffs.cooldown
-	auraOpts.cooldownAny = conf.buffs.cooldownAny
-	auraOpts.countdown = conf.buffs.countdown
-	auraOpts.countdownAny = conf.buffs.countdownAny
-	auraOpts.countdownExternal = conf.buffs.countdownExternal
-	auraOpts.above = buffs.above
-	auraOpts.lineWidth = self:GetAuraLineWidth()
-
-	XPerl_Auras_Configure(self, auraOpts)
+-- PlayerAuraRow(row, set)
+-- The player rows' own settings: an explicit icon cap overrides the row limit, so the icon count only applies
+-- to an unwrapped row; and the cooldown swipe has a switch of the player frame's own
+local function PlayerAuraRow(row, set)
+	row.max = (not set.wrap) and set.count or nil
+	row.cooldown = row.cooldown and set.cooldown
 end
 
--- PlaceAuras: the holder follows the frame's layout (bars, runes, portrait) and re-wraps the rows when the
--- frame's width has changed. It goes under the portrait, or 5 under the stats where those reach lower.
-function P:PlaceAuras()
-	local buffFrame = self.buffFrame
-	buffFrame:ClearAllPoints()
-	if (pconf.buffs.above) then
-		buffFrame:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 3, 0)
+-- AuraOptions
+function P:AuraOptions()
+	local opts = UF.AuraOptions(self)
+	PlayerAuraRow(opts.buffs, pconf.buffs)
+	PlayerAuraRow(opts.debuffs, pconf.debuffs)
+	return opts
+end
+
+-- PlaceAuraHolder: a row's holder follows the frame's layout (bars, runes, portrait). Below the frame it goes
+-- under the portrait, or 5 under the stats where those reach lower.
+function P:PlaceAuraHolder(holder, set)
+	holder:ClearAllPoints()
+	if (set.above) then
+		holder:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 3, 0)
 	elseif (self:SpecialBarDocked()) then
-		buffFrame:SetPoint("TOPLEFT", self.runes, "BOTTOMLEFT", 3, 0)
+		holder:SetPoint("TOPLEFT", self.runes, "BOTTOMLEFT", 3, 0)
 	else
 		local drop = self:StatsDrop()
-		buffFrame:SetPoint("TOPLEFT", self.portraitFrame, "BOTTOMLEFT", 3, drop > 0 and -(drop + 5) or 0)
+		holder:SetPoint("TOPLEFT", self.portraitFrame, "BOTTOMLEFT", 3, drop > 0 and -(drop + 5) or 0)
 	end
+end
+
+-- PlaceAuras: also re-wraps the rows when the frame's width has changed
+function P:PlaceAuras()
+	UF.PlaceAuras(self)
 	self:CheckAuraWidth()
 end

@@ -1452,22 +1452,39 @@ function UF:UpdateAuras(event, _, info)
 	end
 end
 
--- PlaceAuras: the aura holder sits above the frame or below the stats
-function UF:PlaceAuras()
-	local bf = self.buffFrame
-	bf:ClearAllPoints()
-	if (self.conf.buffs.above) then
-		bf:SetPoint("BOTTOMLEFT", self, "TOPLEFT", self.auraInset or 2, 0)
+-- The buff row and the debuff row each have their own settings (set: conf.buffs or conf.debuffs) and their own
+-- holder (self.buffFrame, self.debuffFrame). Frame types place a holder (PlaceAuraHolder), give a row's wrap
+-- width (GetAuraLineWidth), tell whether the rows sit in different places (AurasApart) and add to the rows'
+-- settings (AuraOptions).
+
+-- PlaceAuraHolder: a row's holder sits above the frame or below the stats
+function UF:PlaceAuraHolder(holder, set)
+	holder:ClearAllPoints()
+	if (set.above) then
+		holder:SetPoint("BOTTOMLEFT", self, "TOPLEFT", self.auraInset or 2, 0)
 	else
-		bf:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", self.auraInset or 2, 0)
+		holder:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", self.auraInset or 2, 0)
 	end
 end
 
--- GetAuraLineWidth
--- Wrapped rows span the stats frame and the portrait and level frames beside it; the container sizes are
+-- PlaceAuras
+function UF:PlaceAuras()
+	local c = self.conf
+	self:PlaceAuraHolder(self.buffFrame, c.buffs)
+	self:PlaceAuraHolder(self.debuffFrame, c.debuffs)
+end
+
+-- AurasApart: whether the rows sit in different places. In the same place one follows the other.
+function UF:AurasApart()
+	local c = self.conf
+	return (not c.buffs.above) ~= (not c.debuffs.above)
+end
+
+-- GetAuraLineWidth(set)
+-- A wrapped row spans the stats frame and the portrait and level frames beside it; the container sizes are
 -- secret once they show auras, so nothing below the frame can be stepped around
-function UF:GetAuraLineWidth()
-	if (not self.conf.buffs.wrap) then
+function UF:GetAuraLineWidth(set)
+	if (not set.wrap) then
 		return nil
 	end
 	local w = self.statsFrame:GetWidth()
@@ -1480,19 +1497,27 @@ function UF:GetAuraLineWidth()
 	return w
 end
 
+-- AuraOptions: the rows' settings for XPerl_Auras_Configure
+function UF:AuraOptions()
+	local c = self.conf
+	local opts = XPerl_Auras_UnitOptions(self, self:GetAuraLineWidth(c.buffs), self:GetAuraLineWidth(c.debuffs))
+	opts.order = self.auraOrder
+	opts.apart = self:AurasApart()
+	return opts
+end
+
 -- ConfigureAuras
 function UF:ConfigureAuras()
-	XPerl_Auras_Configure(self, XPerl_Auras_UnitOptions(self, {
-		above = self.conf.buffs.above,
-		order = self.auraOrder,
-		lineWidth = self:GetAuraLineWidth(),
-	}))
+	XPerl_Auras_Configure(self, self:AuraOptions())
 end
 
 -- CheckAuraWidth: re-wraps the rows when the frames beside the stats changed with the unit
 function UF:CheckAuraWidth()
 	local opts = self.auras and self.auras.opts
-	if (opts and opts.lineWidth ~= self:GetAuraLineWidth()) then
-		self:ConfigureAuras()
+	if (opts) then
+		local c = self.conf
+		if (opts.buffs.lineWidth ~= self:GetAuraLineWidth(c.buffs) or opts.debuffs.lineWidth ~= self:GetAuraLineWidth(c.debuffs)) then
+			self:ConfigureAuras()
+		end
 	end
 end

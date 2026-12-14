@@ -448,6 +448,65 @@ function XPerl_Globals_OnEvent(self, event, arg1, ...)
 	end
 end
 
+-- SplitAuraRows(key, set, legacy)
+-- The buff row and the debuff row of a frame have their own settings each. They used to share the buff row's
+-- placement and limits, and some frames one switch or filter; a section from before gives its debuff row the
+-- values it showed with. Runs once per section, after its missing values got their defaults.
+-- legacy: the settings are from before "off" was stored (XPerl_Options_CompleteSettings).
+local function SplitAuraRows(key, set, legacy)
+	local buffs, debuffs = set.buffs, set.debuffs
+	if (key == "raid") then
+		-- One row at a time, buffs before debuffs, unless "until debuffed" showed both; one filter switch and
+		-- one place for both
+		if (buffs.enable) then
+			debuffs.enable = buffs.untilDebuffed and 1 or false
+		end
+		buffs.untilDebuffed = nil
+		debuffs.curable = buffs.castable
+		debuffs.right = buffs.right or false
+		debuffs.inside = buffs.inside or false
+	elseif (key == "partypet") then
+		-- The buffs switch covered both rows
+		if (not buffs.enable) then
+			debuffs.enable = false
+		end
+	elseif (key == "party") then
+		-- Debuffs sat below the buffs, wrapping and limited like them, or (below off) beside the frame, where
+		-- "Wrap Lots" (halfSize) wrapped them without a row limit. Both were on by default: a missing one was
+		-- on, or off in legacy settings.
+		local below, wrapLots = debuffs.below, debuffs.halfSize
+		if (below == nil) then
+			below = not legacy
+		end
+		if (wrapLots == nil) then
+			wrapLots = not legacy
+		end
+		if (below) then
+			debuffs.beside = false
+			debuffs.wrap = buffs.wrap or false
+			debuffs.rows = buffs.rows
+		else
+			debuffs.beside = 1
+			debuffs.wrap = wrapLots and 1 or false
+			debuffs.rows = 10
+		end
+		debuffs.below, debuffs.halfSize = nil, nil
+	else
+		debuffs.above = buffs.above or false
+		debuffs.wrap = buffs.wrap or false
+		debuffs.rows = buffs.rows
+		if (key == "player") then
+			-- The buffs switch covered both rows, as did its cooldown switch and hiding Blizzard's frames; only
+			-- the buff row had an icon limit
+			if (not buffs.enable) then
+				debuffs.enable = false
+			end
+			debuffs.cooldown = buffs.cooldown or false
+			debuffs.hideBlizzard = buffs.hideBlizzard or false
+		end
+	end
+end
+
 -- XPerl_ValidateSettings()
 -- Runs whenever a settings slot is selected (GiveConfig) and after the one-time move of frame settings out of
 -- the Edit Mode layouts (XPerl_EditMode.lua), before the XPerl_RequestConfig callbacks.
@@ -661,7 +720,37 @@ function XPerl_ValidateSettings()
 	conf.highlightDebuffs = nil	-- the old debuff highlighting's settings (now conf.highlight.DEBUFF)
 	conf.buffHelper = nil		-- removed tooltip buff helper
 
-	-- Last: whatever the settings still lack takes its default. The checks above know what a missing value
-	-- meant in older settings.
+	-- Settings from before the buff and the debuff rows had their own settings each: the sections without the
+	-- mark, and the aura timers of every frame while there is one set of them (no conf.debuffs). The defaults
+	-- bring both, so they are looked for first. A section that isn't there yet gets its defaults whole.
+	local unsplit
+	for _, key in ipairs(list) do
+		if (conf[key] and not conf[key].aurasSplit) then
+			unsplit = unsplit or {}
+			unsplit[#unsplit + 1] = key
+		end
+	end
+	local sharedTimers = type(conf.debuffs) ~= "table"
+	local legacy = not conf.explicitOff
+
+	-- Whatever the settings still lack takes its default. The checks above know what a missing value meant in
+	-- older settings.
 	XPerl_Options_CompleteSettings(conf)
+
+	-- Last, with every value in place: the debuff rows take over what they shared with the buff rows
+	if (unsplit) then
+		for _, key in ipairs(unsplit) do
+			SplitAuraRows(key, conf[key], legacy)
+		end
+	end
+	if (sharedTimers) then
+		local buffs, debuffs = conf.buffs, conf.debuffs
+		for _, field in ipairs({"cooldown", "cooldownAny", "countdown", "countdownAny", "countdownExternal"}) do
+			debuffs[field] = buffs[field] or false
+		end
+		debuffs.countdownStart = buffs.countdownStart
+		-- Only ever a debuff filter
+		debuffs.ignoreSeasonal = buffs.ignoreSeasonal or false
+		buffs.ignoreSeasonal = nil
+	end
 end

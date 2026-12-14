@@ -53,10 +53,11 @@ local function DropdownOptions(entry)
 end
 
 -- Adds a settings list to a page. Its groups become section headings: the panel shows every row, and its search
--- lists matches under their page's name.
+-- lists matches under their page's name, so rows whose label counts on their group (aura rows) carry it.
 local function AddList(category, layout, prefix, list)
 	for i, entry in ipairs(list) do
 		local kind = entry.kind
+		local name = entry.panelName or entry.name
 		if (kind == SettingType.Expander) then
 			layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(entry.name))
 		elseif (kind == "button") then
@@ -70,7 +71,7 @@ local function AddList(category, layout, prefix, list)
 			else
 				varType = type(entry.default)
 			end
-			local setting = Settings.RegisterProxySetting(category, prefix..i, varType, entry.name, entry.default, entry.get,
+			local setting = Settings.RegisterProxySetting(category, prefix..i, varType, name, entry.default, entry.get,
 				function(value) entry.set(nil, value) end)
 
 			if (kind == SettingType.Checkbox) then
@@ -84,10 +85,20 @@ local function AddList(category, layout, prefix, list)
 	end
 end
 
+-- The panel's pages: a frame type's by its XPerlDB section, X-Perl's main page as "global"
+local pages = {}
+
+-- XPerl_SettingsPanel_Open(key)
+-- Opens the panel on a frame type's page (key: its XPerlDB section), or on the main page when it has none
+function XPerl_SettingsPanel_Open(key)
+	Settings.OpenToCategory((pages[key] or pages.global):GetID())
+end
+
 -- XPerl_SettingsPanel_OnLogin
 -- Called once after XPerl_Init, when the settings and every localization file are loaded
 function XPerl_SettingsPanel_OnLogin()
 	local main, mainLayout = Settings.RegisterVerticalLayoutCategory(XPERL_SETTINGS_CATEGORY)
+	pages.global = main
 	mainLayout:AddInitializer(CreateSettingsButtonInitializer(XPERL_SETTINGS_OPTIONS, XPERL_SETTINGS_OPTIONS_BUTTON,
 		OpenOptionsWindow, XPERL_SETTINGS_OPTIONS_DESC, true))
 	AddList(main, mainLayout, "XPERL_GLOBAL_", ns.EditModeSettings.Get("global"))
@@ -98,6 +109,7 @@ function XPerl_SettingsPanel_OnLogin()
 		local list = ns.EditModeSettings.Get(key)
 		if (list) then
 			local category, layout = Settings.RegisterVerticalLayoutSubcategory(main, _G[row[2]])
+			pages[key] = category
 			AddList(category, layout, "XPERL_"..strupper(key).."_", list)
 		end
 	end

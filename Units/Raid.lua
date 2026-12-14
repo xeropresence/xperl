@@ -1303,51 +1303,61 @@ function R:UpdateAuras(event, ...)
 	end
 end
 
--- RaidAuraOptions
--- One shared set of aura row settings for every raid button: 10px icons, buffs or debuffs as raid.buffs
--- picks. raid.buffs.untilDebuffed used to swap the buffs for debuffs once the unit had any, but whether it has
--- any is secret in combat, so debuffs lead and buffs follow beside them, splitting the old icon limit.
-local function RaidAuraOptions()
+-- RaidAuraRow(set, filter)
+-- A row's settings from raid.buffs or raid.debuffs: 10px icons in a column beside the stats (set.right) or in
+-- a line below them. filter: the row's filter setting, "castable" or "curable".
+local function RaidAuraRow(set, filter)
 	-- The column beside a frame without a mana bar is shorter, so it holds fewer icons
-	local maxIcons = (rconf.buffs.right and not rconf.mana) and 6 or 8
-	local buffs = {size = 10, max = maxIcons, castable = rconf.buffs.castable}
-	local debuffs = {size = 10, max = maxIcons, curable = rconf.buffs.castable}
+	local row = {enable = set.enable, size = 10, max = (set.right and not rconf.mana) and 6 or 8}
+	row[filter] = set[filter]
+	if (set.right) then
+		row.vertical = true
+		row.above = true
+		-- Column height: 3 or 4 icons of 10px, the spare pixel per icon covers the spacing between them
+		row.lineWidth = (rconf.mana and 4 or 3) * 11
+	end
+	return row
+end
+
+-- RaidAuraOptions
+-- One shared set of aura row settings for every raid button. Rows in the same place share its icon limit:
+-- debuffs lead and buffs follow beside them.
+local function RaidAuraOptions()
+	local buffs = RaidAuraRow(rconf.buffs, "castable")
+	local debuffs = RaidAuraRow(rconf.debuffs, "curable")
 	local opts = {buffs = buffs, debuffs = debuffs}
 
-	if (rconf.buffs.enable) then
-		buffs.enable = true
-		if (rconf.buffs.untilDebuffed) then
-			debuffs.enable = true
-			buffs.max = maxIcons / 2
-			debuffs.max = maxIcons / 2
-			opts.order = "debuffs"
-			opts.across = true
+	if ((not rconf.buffs.right) ~= (not rconf.debuffs.right)) then
+		opts.apart = true
+	else
+		opts.order = "debuffs"
+		opts.across = true
+		if (buffs.enable and debuffs.enable) then
+			buffs.max = buffs.max / 2
+			debuffs.max = debuffs.max / 2
 		end
-	elseif (rconf.debuffs.enable) then
-		debuffs.enable = true
-	end
-
-	if (rconf.buffs.right) then
-		opts.vertical = true
-		opts.above = true
-		-- Column height: 3 or 4 icons of 10px, the spare pixel per icon covers the spacing between them
-		opts.lineWidth = (rconf.mana and 4 or 3) * 11
 	end
 	return opts
 end
 
--- PlaceAuras: a column beside the stats (raid.buffs.right, inside the frame's width with .inside) or a row below
-function R:PlaceAuras()
-	local sf, bf = self.statsFrame, self.buffFrame
-	bf:ClearAllPoints()
-	if (rconf.buffs.right) then
-		bf:SetPoint("BOTTOMLEFT", sf, "BOTTOMRIGHT", -1, 1)
-		-- How many columns are showing is secret, so "inside" always leaves room for one column
-		sf:SetWidth(rconf.buffs.inside and 70 or 80)
+-- PlaceAuraHolder: a row's holder sits beside the stats (set.right) or below them
+local function PlaceAuraHolder(self, holder, set)
+	holder:ClearAllPoints()
+	if (set.right) then
+		holder:SetPoint("BOTTOMLEFT", self.statsFrame, "BOTTOMRIGHT", -1, 1)
 	else
-		bf:SetPoint("TOPLEFT", sf, "BOTTOMLEFT", 0, 1)
-		sf:SetWidth(80)
+		holder:SetPoint("TOPLEFT", self.statsFrame, "BOTTOMLEFT", 0, 1)
 	end
+end
+
+-- PlaceAuras: a row beside the stats can be kept inside the frame's width (set.inside), which shortens the bars
+function R:PlaceAuras()
+	local buffs, debuffs = rconf.buffs, rconf.debuffs
+	PlaceAuraHolder(self, self.buffFrame, buffs)
+	PlaceAuraHolder(self, self.debuffFrame, debuffs)
+	-- How many columns are showing is secret, so "inside" always leaves room for one column
+	local inside = (buffs.enable and buffs.right and buffs.inside) or (debuffs.enable and debuffs.right and debuffs.inside)
+	self.statsFrame:SetWidth(inside and 70 or 80)
 end
 
 -- ConfigureAuras
@@ -1470,15 +1480,17 @@ end
 ------------------------------------------------------------------------------
 
 -- XPerl_ToggleRaidBuffs(castable)
--- castable: toggles buffs you can cast / debuffs you can cure versus all of them. Otherwise steps through
+-- castable: toggles buffs you can cast and debuffs you can cure versus all of them. Otherwise steps through
 -- buffs, debuffs, none.
 function XPerl_ToggleRaidBuffs(castable)
 	if (castable) then
 		if (rconf.buffs.castable == 1) then
 			rconf.buffs.castable = 0
+			rconf.debuffs.curable = 0
 			XPerl_Notice(XPERL_KEY_NOTICE_RAID_BUFFANY)
 		else
 			rconf.buffs.castable = 1
+			rconf.debuffs.curable = 1
 			XPerl_Notice(XPERL_KEY_NOTICE_RAID_BUFFCURECAST)
 		end
 	else
@@ -1500,6 +1512,7 @@ function XPerl_ToggleRaidBuffs(castable)
 	auraOpts = nil
 	XPerl_ForEachUnitFrame(function(frame)
 		if (frame.frameKey == "raid" and frame.active) then
+			frame:PlaceAuras()
 			frame:ConfigureAuras()
 		end
 	end)

@@ -75,7 +75,7 @@ read_globals = {
 	"SetPortraitTexture", "SetRaidTargetIconTexture", "SpellCanTargetUnit",
 	"SpellIsTargeting", "ToggleDropDownMenu", "TooltipDataProcessor", "UIDropDownMenu_AddButton",
 	"UIDropDownMenu_CreateInfo", "UIDropDownMenu_GetSelectedID", "UIDropDownMenu_Initialize",
-	"UIDropDownMenu_SetSelectedID", "UIDropDownMenu_SetWidth",
+	"UIDropDownMenu_SetSelectedID", "UIDropDownMenu_SetText", "UIDropDownMenu_SetWidth",
 	"UnitAffectingCombat", "UnitBattlePetType",
 	"UnitCanAssist", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitClass", "UnitClassBase",
 	"UnitClassification", "UnitCreatureType", "UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup",

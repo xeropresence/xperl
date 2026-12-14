@@ -4,6 +4,7 @@
 
 XPerl_SetModuleRevision("$Revision$")
 
+local _, ns = ...
 local WoWclassCount = XPERL_RAID_CLASS_COUNT	-- Raid class columns (XPerl.lua)
 
 
@@ -30,25 +31,54 @@ function XPerl_Options_SetupFunc(self)
 	self:SetBackdropColor(0, 0, 0, 1)
 end
 
+-- XPerl_Options_ShowAlignment(frame)
+-- The alignment section beside the tabs: that of the "player", "party" or "raid" frames, or none. A tab shows
+-- its frames' (the tab frame's SelectTab), as does pointing at one of those frames (XPerl_Options_OnUpdate).
+function XPerl_Options_ShowAlignment(frame)
+	XPerl_Options_Player:SetShown(frame == "player")
+	XPerl_Options_Party:SetShown(frame == "party")
+	XPerl_Options_Raid:SetShown(frame == "raid")
+	XPerl_Options_Boss:SetShown(frame == "boss")
+	XPerl_Options_Arena:SetShown(frame == "arena")
+end
+
 -- XPerl_OptionsFrame_SelectFrame
 function XPerl_OptionsFrame_SelectFrame(frame)
 	XPerl_Options:Show()
+	XPerl_Options_ShowAlignment(frame)
+end
 
-	if (frame == "player") then
-		XPerl_Options_Player:Show()
-		XPerl_Options_Party:Hide()
-		XPerl_Options_Raid:Hide()
+-- XPerl_Options_Button_*
+-- The art of a red button (XPerlOptionsButtonTemplate), which is in three parts: pressed while the mouse button
+-- is down on it, greyed while it is disabled
+local BUTTON_UP = "Interface\\Buttons\\UI-Panel-Button-Up"
+local BUTTON_DOWN = "Interface\\Buttons\\UI-Panel-Button-Down"
+local BUTTON_DISABLED = "Interface\\Buttons\\UI-Panel-Button-Disabled"
 
-	elseif (frame == "party") then
-		XPerl_Options_Player:Hide()
-		XPerl_Options_Party:Show()
-		XPerl_Options_Raid:Hide()
+local function ButtonArt(self, file)
+	self.Left:SetTexture(file)
+	self.Middle:SetTexture(file)
+	self.Right:SetTexture(file)
+end
 
-	elseif (frame == "raid") then
-		XPerl_Options_Player:Hide()
-		XPerl_Options_Party:Hide()
-		XPerl_Options_Raid:Show()
+function XPerl_Options_Button_OnMouseDown(self)
+	if (self:IsEnabled()) then
+		ButtonArt(self, BUTTON_DOWN)
 	end
+end
+
+function XPerl_Options_Button_OnMouseUp(self)
+	if (self:IsEnabled()) then
+		ButtonArt(self, BUTTON_UP)
+	end
+end
+
+function XPerl_Options_Button_OnEnable(self)
+	ButtonArt(self, BUTTON_UP)
+end
+
+function XPerl_Options_Button_OnDisable(self)
+	ButtonArt(self, BUTTON_DISABLED)
 end
 
 -- XPerl_OptionsSetMyText
@@ -270,6 +300,10 @@ function XPerl_Options_OnUpdate(self,arg1)
 					XPerl_OptionsFrame_SelectFrame("party")
 				elseif (strfind(n, "XPerl_Raid")) then
 					XPerl_OptionsFrame_SelectFrame("raid")
+				elseif (strfind(n, "XPerl_Boss")) then
+					XPerl_OptionsFrame_SelectFrame("boss")
+				elseif (strfind(n, "XPerl_Arena")) then
+					XPerl_OptionsFrame_SelectFrame("arena")
 				end
 			end
 		end
@@ -970,6 +1004,29 @@ local frameToggles = {
 }
 XPerl_FrameToggles = frameToggles
 
+-- FrameLabel(key): a frame type's name, as the Frames tab has it
+local frameLabels = {}
+for _, row in ipairs(frameToggles) do
+	frameLabels[row[1]] = row[2]
+end
+local function FrameLabel(key)
+	return _G[frameLabels[key]]
+end
+
+-- XPerl_Options_SetSettingsPage(key)
+-- The button above the frame layouts opens the game's Settings panel where the selected tab's settings are: on
+-- a frame type's page (key: its XPerlDB section), or on X-Perl's main page for a tab without one (nil)
+function XPerl_Options_SetSettingsPage(key)
+	local button = XPerl_Options_Settings
+	button.page = key
+	button:SetText(format(XPERL_CONF_SETTINGS_OPEN, key and FrameLabel(key) or XPerl_ShortProductName))
+end
+
+function XPerl_Options_OpenSettings(self)
+	XPerl_LockFrames()		-- closes this window, as its close button does
+	XPerl_SettingsPanel_Open(self.page)
+end
+
 local function FrameEnabled(key)
 	local section = XPerlDB[key]
 	return (section and section.enable) and true or false
@@ -1062,6 +1119,380 @@ function XPerl_Options_FrameToggles_OnLoad(self)
 	self.reload:ClearAllPoints()
 	self.reload:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, 6)
 	self:SetScript("OnShow", UpdateFrameToggles)
+end
+
+-- Controls for the settings of XPerl_EditModeSettings.lua, which the Edit Mode dialogs show too: a check box, a
+-- slider or a dropdown per setting. A setting applies itself. The Auras tab and the Boss and Arena tabs are
+-- made of them.
+local SettingType = LibStub("LibEditMode").SettingType
+local SETTING_LEFT = 12					-- left edge of a tab's first column
+local SETTING_HEIGHT = {				-- room for a control with its texts
+	[SettingType.Checkbox] = 20,
+	[SettingType.Slider] = 44,
+	[SettingType.Dropdown] = 46,
+}
+
+local function SettingValueText(setting, value)
+	return setting.percent and (value..PERCENT_SYMBOL) or value
+end
+
+-- SettingControl(panel, name, setting)
+-- panel:Refresh() follows a change that others of the panel's settings may depend on
+local function SettingControl(panel, name, setting)
+	local control
+	if (setting.kind == SettingType.Slider) then
+		control = CreateFrame("Slider", name, panel, "XPerlSlider")
+		control:SetSize(130, 16)
+		control:SetMinMaxValues(setting.minValue, setting.maxValue)
+		control:SetValueStep(setting.valueStep)
+		_G[name.."Text"]:SetText(setting.name)
+		_G[name.."Low"]:SetText(SettingValueText(setting, setting.minValue))
+		_G[name.."High"]:SetText(SettingValueText(setting, setting.maxValue))
+		control:SetScript("OnValueChanged", function(self, value)
+			value = floor(value / setting.valueStep + 0.5) * setting.valueStep
+			_G[name.."Current"]:SetText(SettingValueText(setting, value))
+			-- Showing a saved value the slider's range cuts short (SettingRefresh) must not save the cut one
+			if (not self.refreshing and value ~= setting.get()) then
+				setting.set(nil, value)
+			end
+		end)
+
+	elseif (setting.kind == SettingType.Dropdown) then
+		control = CreateFrame("Frame", name, panel, "UIDropDownMenuTemplate")
+		local label = control:CreateFontString(name.."Label", "BACKGROUND", "GameFontNormalSmall")
+		label:SetPoint("BOTTOMLEFT", control, "TOPLEFT", 21, 3)
+		label:SetText(setting.name)
+		UIDropDownMenu_SetWidth(control, 120)
+		UIDropDownMenu_Initialize(control, function()
+			local value = setting.get()
+			for _, option in ipairs(setting.values) do
+				local info = UIDropDownMenu_CreateInfo()
+				info.text = option.text
+				info.checked = (option.value == value)
+				info.func = function()
+					setting.set(nil, option.value)
+					panel:Refresh()
+				end
+				UIDropDownMenu_AddButton(info)
+			end
+		end)
+		control:EnableMouse(true)
+		control:SetScript("OnEnter", function(self)
+			if (setting.desc) then
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT", -15, 0)
+				GameTooltip:SetText(setting.name, 1, 1, 1)
+				GameTooltip:AddLine(setting.desc, nil, nil, nil, 1)
+				GameTooltip:Show()
+			end
+		end)
+		control:SetScript("OnLeave", GameTooltip_Hide)
+
+	else
+		control = CreateFrame("CheckButton", name, panel, "XPerlCheckButtonTemplate")
+		control:SetSize(26, 26)
+		control:SetScript("OnShow", nil)
+		control:SetScript("OnClick", function(self)
+			setting.set(nil, self:GetChecked() and true or false)
+			panel:Refresh()
+		end)
+		local text = _G[name.."Text"]
+		text:SetText(setting.name)
+		control:SetHitRectInsets(0, -text:GetStringWidth(), 0, 0)
+	end
+
+	control.tooltipText = setting.desc
+	control.setting = setting
+	return control
+end
+
+-- SettingPlace(panel, control, x, y): puts a control at (x, y) of the panel; returns the y below it
+local function SettingPlace(panel, control, x, y)
+	local kind = control.setting.kind
+	control:ClearAllPoints()
+	if (kind == SettingType.Slider) then
+		-- Its label sits above the bar
+		control:SetPoint("TOPLEFT", panel, "TOPLEFT", x + 6, y - 16)
+	elseif (kind == SettingType.Dropdown) then
+		-- As does a dropdown's, and the template has a margin of its own
+		control:SetPoint("TOPLEFT", panel, "TOPLEFT", x - 15, y - 14)
+	else
+		control:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
+	end
+	control:Show()
+	return y - SETTING_HEIGHT[kind]
+end
+
+-- SettingRefresh(control)
+-- The control takes its setting's value. An aura row setting that does nothing as its row is set (its
+-- usable()) is greyed out.
+local function SettingRefresh(control)
+	local setting = control.setting
+	local value = setting.get()
+	local usable = not setting.usable or setting.usable()
+	if (setting.kind == SettingType.Slider) then
+		local name = control:GetName()
+		control.refreshing = true
+		if (setting.scale) then
+			-- Scales go up to the maximum frame scale (Colours tab)
+			local top = ns.EditModeSettings.MaxScalePercent(setting.minValue)
+			control:SetMinMaxValues(setting.minValue, top)
+			_G[name.."High"]:SetText(SettingValueText(setting, top))
+		end
+		control:SetValue(value)
+		control.refreshing = nil
+		_G[name.."Current"]:SetText(SettingValueText(setting, value))
+		if (usable) then
+			control:EnableSlider()
+		else
+			control:DisableSlider()
+		end
+
+	elseif (setting.kind == SettingType.Dropdown) then
+		for _, option in ipairs(setting.values) do
+			if (option.value == value) then
+				UIDropDownMenu_SetText(control, option.text)
+			end
+		end
+
+	else
+		control:SetChecked(value)
+		XPerl_Options_EnableCheck(control, usable)
+	end
+end
+
+-- Auras tab: a frame type's buff row and its debuff row side by side, each with the same settings, and under
+-- them each kind's timers on the icons of every frame: the aura rows of the Edit Mode dialogs.
+local AURA_TOP = -52					-- top of the columns, below the frame dropdown
+
+-- AuraControls(panel, section)
+-- The controls of a settings section's rows ("global": the timers), made when first shown:
+-- {buffs = {control, ...}, debuffs = {control, ...}}
+local function AuraControls(panel, section)
+	local controls = panel.controls[section]
+	if (not controls) then
+		controls = {}
+		for kind, list in pairs(ns.EditModeSettings.Auras(section)) do
+			controls[kind] = {}
+			for i, setting in ipairs(list) do
+				controls[kind][i] = SettingControl(panel, format("%s_%s_%s%d", panel:GetName(), section, kind, i), setting)
+			end
+		end
+		panel.controls[section] = controls
+	end
+	return controls
+end
+
+-- AuraPlace(panel, controls, x, y): lines controls up from (x, y) down; returns the y below them
+local function AuraPlace(panel, controls, x, y)
+	for _, control in ipairs(controls) do
+		y = SettingPlace(panel, control, x, y)
+	end
+	return y
+end
+
+-- AuraRefresh(panel): the shown controls take their settings' values
+local function AuraRefresh(panel)
+	for _, section in ipairs({panel.section, "global"}) do
+		for _, list in pairs(panel.controls[section]) do
+			for _, control in ipairs(list) do
+				SettingRefresh(control)
+			end
+		end
+	end
+end
+
+-- AuraSelect(panel, section): shows a frame type's rows, with the timers below them
+local function AuraSelect(panel, section)
+	local shown = panel.controls[panel.section]
+	if (shown and section ~= panel.section) then
+		for _, list in pairs(shown) do
+			for _, control in ipairs(list) do
+				control:Hide()
+			end
+		end
+	end
+	panel.section = section
+	UIDropDownMenu_SetText(panel.dropdown, FrameLabel(section))
+
+	local rows, timers = AuraControls(panel, section), AuraControls(panel, "global")
+	for kind, x in pairs(panel.columns) do
+		local y = AuraPlace(panel, rows[kind], x, AURA_TOP - 18)
+		panel.timerTitles[kind]:SetPoint("TOPLEFT", panel, "TOPLEFT", x + 4, y - 12)
+		AuraPlace(panel, timers[kind], x, y - 28)
+	end
+	AuraRefresh(panel)
+end
+
+local function AuraFrameOnClick(_, panel, section)
+	AuraSelect(panel, section)
+end
+
+-- AuraFrameMenu: the frame types that have aura rows, in the order of the Frames tab
+local function AuraFrameMenu(dropdown)
+	local panel = dropdown:GetParent()
+	for _, row in ipairs(frameToggles) do
+		local key = row[1]
+		if (ns.EditModeSettings.Auras(key)) then
+			local info = UIDropDownMenu_CreateInfo()
+			info.text = FrameLabel(key)
+			info.checked = (key == panel.section)
+			info.arg1 = panel
+			info.arg2 = key
+			info.func = AuraFrameOnClick
+			UIDropDownMenu_AddButton(info)
+		end
+	end
+end
+
+-- XPerl_Options_Auras_OnShow
+-- Built when first shown: the settings lists exist from login
+function XPerl_Options_Auras_OnShow(self)
+	if (not self.controls) then
+		self.controls, self.timerTitles = {}, {}
+		self.Refresh = AuraRefresh
+		self.section = "player"
+
+		self.columns = {buffs = SETTING_LEFT, debuffs = SETTING_LEFT + floor(self:GetWidth() / 2)}
+		for kind, x in pairs(self.columns) do
+			local title = self:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+			title:SetPoint("TOPLEFT", x + 4, AURA_TOP)
+			title:SetTextColor(1, 1, 1)
+			title:SetText((kind == "buffs") and XPERL_EDITMODE_GROUP_BUFFS or XPERL_EDITMODE_GROUP_DEBUFFS)
+
+			local timers = self:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+			timers:SetTextColor(1, 1, 1)
+			timers:SetText(XPERL_CONF_AURA_ALLFRAMES)
+			self.timerTitles[kind] = timers
+		end
+
+		self.dropdown = _G[self:GetName().."_Frame"]
+		UIDropDownMenu_Initialize(self.dropdown, AuraFrameMenu)
+		UIDropDownMenu_SetWidth(self.dropdown, 160)
+	end
+	AuraSelect(self, self.section)
+end
+
+-- XPerl_Options_ShowAuras(section)
+-- Opens the Auras tab with a frame type's rows: the button of a frame tab's aura section
+function XPerl_Options_ShowAuras(section)
+	XPerl_Options_Tab:SelectTab(12)
+	AuraSelect(XPerl_Options_Auras_Options, section)
+end
+
+-- XPerl_Options_AuraLink_Size(self)
+-- Sizes the aura section of a frame type's tab (XPerl_Options_AuraLinkTemplate) to its message and button. The
+-- message is left unbounded, so it stays on one line, unless that is wider than the narrowest place a section
+-- sits in (the Party tab's pets section). Runs whenever the section shows: text measured while the options
+-- window loads comes out too narrow.
+local AURA_LINK_WIDEST = 300
+function XPerl_Options_AuraLink_Size(self)
+	local text, button = _G[self:GetName().."Text"], _G[self:GetName().."_Open"]
+	-- The button's width once it shows (XPerlButtonTemplate)
+	local buttonWidth = button:GetFontString():GetStringWidth() * 1.1 + 10
+	local width = max(text:GetUnboundedStringWidth(), buttonWidth) + 16
+	if (width > AURA_LINK_WIDEST) then
+		width = AURA_LINK_WIDEST
+		text:SetWidth(width - 12)
+	else
+		text:SetWidth(0)
+	end
+	self:SetSize(width, text:GetStringHeight() + 36)
+end
+
+-- XPerl_Options_AuraLink_Setup(self, section): names the aura section's button after its frame type
+function XPerl_Options_AuraLink_Setup(self, section)
+	self.auraSection = section
+	_G[self:GetName().."_Open"]:SetText(format(XPERL_CONF_AURA_OPEN, FrameLabel(section)))
+	XPerl_Options_AuraLink_Size(self)
+end
+
+-- Boss and Arena tabs (the tab frame's frameKey key value): the settings of the frame type's Edit Mode dialog,
+-- group by group in columns. Its sliders (scale, width, spacing) are in the alignment section on the left, as
+-- the other frames' scales are. Its aura rows are on the Auras tab, which the aura section after the groups
+-- opens.
+local STACK_COLUMNS = 3
+local STACK_TOP = -8
+local STACK_TITLE = 22					-- room for a group's title
+
+local function StackRefresh(panel)
+	for _, control in ipairs(panel.controls) do
+		SettingRefresh(control)
+	end
+end
+
+-- XPerl_Options_StackAlign_OnShow
+-- The boss and the arena frames' alignment section (XPerl_Options_StackAlignTemplate), built when first shown:
+-- the sliders, one above the other in the places of the Player section's three scales
+function XPerl_Options_StackAlign_OnShow(self)
+	if (not self.controls) then
+		self.controls = {}
+		local name, key = self:GetName(), self.frameKey
+		_G[name.."Title"]:SetText(FrameLabel(key))
+		for i, setting in ipairs(ns.EditModeSettings.Get(key)) do
+			if (setting.kind == SettingType.Slider and not setting.aura) then
+				local control = SettingControl(self, name.."_"..i, setting)
+				control:SetWidth(140)
+				tinsert(self.controls, control)
+			end
+		end
+		local count = #self.controls
+		for i, control in ipairs(self.controls) do
+			control:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 5, 30 + 44 * (count - i))
+		end
+	end
+	StackRefresh(self)
+end
+
+-- XPerl_Options_Stack_OnShow
+-- Built when first shown: the settings lists exist from login
+function XPerl_Options_Stack_OnShow(self)
+	if (not self.controls) then
+		self.controls = {}
+		self.Refresh = StackRefresh
+		local name, key = self:GetName(), self.frameKey
+
+		-- The dialog's groups, each a list of controls, without the sliders and the aura rows
+		local groups, group = {}, nil
+		for i, setting in ipairs(ns.EditModeSettings.Get(key)) do
+			if (setting.kind == SettingType.Expander) then
+				group = {title = setting.name, height = STACK_TITLE}
+				groups[#groups + 1] = group
+			elseif (setting.kind ~= SettingType.Slider and not setting.aura) then
+				local control = SettingControl(self, name.."_"..i, setting)
+				group[#group + 1] = control
+				group.height = group.height + SETTING_HEIGHT[setting.kind]
+				tinsert(self.controls, control)
+			end
+		end
+		local width, bottom = floor(self:GetWidth() / STACK_COLUMNS), -self:GetHeight()
+		local auras = CreateFrame("Frame", name.."_Auras", self, "XPerl_Options_AuraLinkTemplate")
+		XPerl_Options_AuraLink_Setup(auras, key)
+
+		-- A group that doesn't fit below what its column holds starts the next column
+		local x, y = SETTING_LEFT, STACK_TOP
+		local function Fit(height)
+			if (y < STACK_TOP and y - height < bottom) then
+				x, y = x + width, STACK_TOP
+			end
+		end
+		for _, controls in ipairs(groups) do
+			if (#controls > 0) then
+				Fit(controls.height)
+				local title = self:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+				title:SetPoint("TOPLEFT", x + 4, y - 4)
+				title:SetTextColor(1, 1, 1)
+				title:SetText(controls.title)
+				y = y - STACK_TITLE
+				for _, control in ipairs(controls) do
+					y = SettingPlace(self, control, x, y)
+				end
+			end
+		end
+		-- The aura section is wider than a column: in the last one it reaches back from the tab's right edge
+		Fit(auras:GetHeight() + 12)
+		auras:SetPoint("TOPLEFT", min(x + 4, self:GetWidth() - auras:GetWidth() - 8), y - 6)
+	end
+	StackRefresh(self)
 end
 
 -- XPerl_TargetTarget_Reset()
@@ -1956,7 +2387,8 @@ end
 -- Flags that were on by default while switching a flag off still dropped it from the settings (per section;
 -- LEGACY_ON_GLOBAL from the top of the settings). Settings of that time that lack one had it switched off, or are
 -- older than the flag, which showed the same. This list is closed: a flag that arrives later must not be in it,
--- so that those settings get its default.
+-- so that those settings get its default. Flags that are gone leave it (the party's debuffs.below and
+-- debuffs.halfSize: SplitAuraRows in XPerl_Globals.lua reads what a missing one meant).
 local LEGACY_ON_GLOBAL = "bar.background bar.fat buffs.cooldown buffs.countdown colour.class colour.classic "..
 	"colour.gradient.enable colour.guildList combatFlash highlight.AGGRO highlight.DEBUFF highlight.curable "..
 	"highlight.enable highlightSelection minimap.enable rangeFinder.Main.enabled showAFK tooltip.enable "..
@@ -1977,7 +2409,7 @@ local LEGACY_ON = {
 	focustarget = legacyTargetOf.." enable",
 	pettarget = legacyTargetOf.." enable",
 	targettargettarget = legacyTargetOf,
-	party = "buffs.enable buffs.wrap castBar.enable classIcon debuffs.below debuffs.enable debuffs.halfSize enable "..
+	party = "buffs.enable buffs.wrap castBar.enable classIcon debuffs.enable enable "..
 		"healPrediction hitIndicator inRaid level name percent portrait portrait3D pvpIcon target.enable "..
 		"target.large threat values",
 	partypet = "buffs.enable debuffs.enable enable healPrediction name",
@@ -2067,10 +2499,24 @@ local function XPerl_Global_ConfigDefault(default)
 		enable		= 1,
 	}
 
+	-- Aura timers of every frame, for the buff rows and for the debuff rows. The debuffs table also marks
+	-- settings where the two are apart (XPerl_ValidateSettings).
 	default.buffs = {
 		cooldown	= 1,			-- 2.2.3
+--		cooldownAny	= nil,
 		countdown	= 1,			-- 2.2.2
+--		countdownAny	= nil,
+--		countdownExternal = nil,
 		countdownStart	= 20,			-- 2.2.2
+	}
+	default.debuffs = {
+		cooldown	= 1,
+--		cooldownAny	= nil,
+		countdown	= 1,
+--		countdownAny	= nil,
+--		countdownExternal = nil,
+		countdownStart	= 20,
+--		ignoreSeasonal	= nil,
 	}
 
 	default.rangeFinder = DefaultRangeFinder()
@@ -2161,10 +2607,14 @@ local function XPerl_Target_ConfigDefault(default, section)
 		},
 		debuffs = {
 			enable		= 1,
+			wrap		= 1,
+--			above		= nil,
 			size		= 29,
+			rows		= 3,
 			curable		= 0,
 			big		= 1,			-- 2.3.6
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 --		reactionHighlight	= nil,			-- 1.8.6
 		healerMode = {
 --			enable		= nil,			-- 1.9.1
@@ -2215,17 +2665,20 @@ local function XPerl_Party_ConfigDefault(default)
 		buffs = {
 			enable		= 1,
 			wrap		= 1,			-- 2.3.5
+--			beside		= nil,			-- beside the frame instead of below it
 			size		= 22,
 			castable	= 0,
 			rows		= 2,
 		},
 		debuffs = {
 			enable		= 1,
+			wrap		= 1,
+--			beside		= nil,
 			size		= 32,
 			curable		= 0,
-			halfSize	= 1,			-- 2.2.6
-			below		= 1,
+			rows		= 2,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 		scale			= 0.8,
 		healerMode = {
 --			enable		= nil,			-- 1.9.1
@@ -2256,6 +2709,7 @@ local function XPerl_PartyPet_ConfigDefault(default)
 			curable		= 0,
 			size		= 12,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 --		mana			= nil,			-- 1.9.1
 --		level			= nil,			-- 1.9.1
 --		above			= nil,			-- above the party frame's top right instead of beside its stats
@@ -2321,8 +2775,15 @@ local function XPerl_Player_ConfigDefault(default)
 		},
 		debuffs = {
 			enable		= 1,
+--			above		= nil,
 			size		= 25,
+			wrap		= 1,
+			rows		= 2,
+			hideBlizzard	= 1,
+			count		= 40,
+			cooldown	= 1,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 		size = {
 			width		= 0,
 		},
@@ -2355,7 +2816,9 @@ local function XPerl_Pet_ConfigDefault(default)
 		debuffs = {
 			enable		= 1,
 			size		= 20,
+			rows		= 2,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 		values			= 1,
 		healerMode = {
 --			enable		= nil,
@@ -2389,10 +2852,14 @@ local function XPerl_TargetTarget_ConfigDefault(default, section)
 			wrap		= 1,			-- 2.3.5
 		},
 		debuffs = {
-			size		= 29,
 			enable		= 1,
+--			above		= nil,
+			size		= 29,
+			rows		= 3,
 			curable		= 0,
+			wrap		= 1,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 		scale			= 0.7,
 		pvpIcon			= 1,
 		percent			= 1,
@@ -2433,13 +2900,16 @@ local function XPerl_Raid_ConfigDefault(default)
 		buffs = {
 --			enable		= nil,
 			castable	= 0,
-			right		= 1,
+			right		= 1,			-- beside the stats instead of below them
 			inside		= 1,
---			untilDebuffed	= nil,			-- 2.1.3
 		},
 		debuffs = {
 			enable		= 1,
+			curable		= 0,
+			right		= 1,
+			inside		= 1,
 		},
+		aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 --		mana			= nil,
 		healerMode = {
 --			enable		= nil,
@@ -2494,10 +2964,13 @@ local frameDefaults = {
 			},
 			debuffs = {
 				enable		= 1,
+				wrap		= 1,
 				size		= 22,
+				rows		= 1,
 				curable		= 0,
 				onlyMine	= 1,
 			},
+			aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 			healerMode = {
 				type		= 1,
 			},
@@ -2534,9 +3007,12 @@ local frameDefaults = {
 			},
 			debuffs = {
 				enable		= 1,
+				wrap		= 1,
 				size		= 22,
+				rows		= 1,
 				curable		= 0,
 			},
+			aurasSplit		= 1,			-- the debuff row holds its own settings (XPerl_ValidateSettings)
 			healerMode = {
 				type		= 1,
 			},
