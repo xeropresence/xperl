@@ -132,24 +132,25 @@ XPerl_StatusIconSpots = {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT"
 
 -- Default spots per settings section ("partytarget": the party targets, party.target.icons): the raid
 -- target icon, the group icons (leader, assistant, master looter, main assist, main tank), the combat icon, the
--- role icon. The role icon lines up after the group icons, or left of the combat icon in the raid frames' top
--- right corner; frames that never showed roles leave it hidden. The party frames' raid target sits at the
--- right end of their name bar (their middle row, Units/Party.lua). The raid frames keep only the raid target
--- at the side: the group icons line up from the top left.
+-- role icon. The group icons and the role icon line up from the left end of the name bar (the top row, which
+-- starts past the portrait, Units/UnitFrame.lua) and close up over the hidden ones; the combat icon keeps the
+-- top right. The role icon sits left of the combat icon in the raid frames' top right corner instead; frames
+-- that never showed roles leave it hidden. The party frames' raid target sits on the portrait's top left
+-- (Units/Party.lua). The raid frames keep only the raid target at the side.
 local statusIconDefaults = {
-	player			= {"TOPLEFT", "TOP", "TOPRIGHT", "TOP"},
-	pet			= {"TOPLEFT", "TOP", "TOPRIGHT", "NONE"},
-	party			= {"RIGHT", "TOP", "TOPRIGHT", "TOP"},
-	partypet		= {"TOPLEFT", "TOP", "TOPRIGHT", "NONE"},
+	player			= {"TOPLEFT", "TOPLEFT", "TOPRIGHT", "TOPLEFT"},
+	pet			= {"TOPLEFT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	party			= {"TOPLEFT", "TOPLEFT", "TOPRIGHT", "TOPLEFT"},
+	partypet		= {"TOPLEFT", "TOPLEFT", "TOPRIGHT", "NONE"},
 	partytarget		= {"RIGHT", "NONE", "RIGHT", "NONE"},
-	target			= {"TOPRIGHT", "TOP", "TOPRIGHT", "TOP"},
-	focus			= {"TOPRIGHT", "TOP", "TOPRIGHT", "TOP"},
-	targettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
-	targettargettarget	= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
-	focustarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
-	pettarget		= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
-	boss			= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
-	arena			= {"TOPRIGHT", "TOP", "TOPRIGHT", "NONE"},
+	target			= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "TOPLEFT"},
+	focus			= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "TOPLEFT"},
+	targettarget		= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	targettargettarget	= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	focustarget		= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	pettarget		= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	boss			= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
+	arena			= {"TOPRIGHT", "TOPLEFT", "TOPRIGHT", "NONE"},
 	raid			= {"LEFT", "TOPLEFT", "TOPRIGHT", "TOPRIGHT"},
 	raidpet			= {"LEFT", "LEFT", "RIGHT", "NONE"},
 }

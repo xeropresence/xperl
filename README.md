@@ -51,9 +51,14 @@ One download covers both clients; each client loads its own TOC.
   Options → Global → "Full Numbers" shows them in full (12345).
 - **Status icons:** raid target marker, group leader, raid assistant, master looter,
   main tank, main assist, assigned role, and in combat (or resting, on the player frame).
-  You can put each icon on one of nine spots on the frame, or hide it. On party frames the
-  spots are the name bar's. A main tank's tank role and a main assist's damage role show
-  only the main tank or main assist icon.
+  By default the group icons and the role icon line up from the left end of the name bar,
+  closing up over the ones not shown, and the combat icon keeps the top right (on raid
+  frames with the role icon beside it). You can put each icon on one of nine spots on the
+  frame, or hide it. On the player and pet frames the top row starts at the name bar,
+  past the portrait (the raid target keeps the top left corner over the portrait); on party
+  frames all spots are the name bar's, apart from the raid target's top left, which is the
+  portrait's. A main tank's tank role and a main assist's damage role show only the main
+  tank or main assist icon.
 - **Threat** on the pet, target, focus and party frames; **level, class icon,
   classification** (elite, rare, boss) and reaction colours.
 - **Pings:** pinging a frame pings the unit it shows (a party member, their target or

@@ -60,6 +60,10 @@ function P:InitType()
 	text:ClearAllPoints()
 	text:SetPoint("TOPLEFT", nf, "TOPLEFT", 6, 0)
 	text:SetPoint("BOTTOMRIGHT", nf, "BOTTOMRIGHT", 0, 1)
+
+	-- The status icons of the top left line up from the name bar, not over the portrait; the raid target keeps
+	-- the portrait's corner
+	self:StartStatusIconTopRow(nf)
 end
 
 -- CreateHappiness: Blizzard's happiness indicator (PetFrameHappinessTemplate: icon, tooltip with damage,

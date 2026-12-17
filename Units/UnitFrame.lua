@@ -881,9 +881,11 @@ end
 -- "NONE" hides it). Icons sharing a spot line up left to right in XPerl_StatusIcons order: from the frame's
 -- left or right side, or centred on the spot. The top and bottom rows straddle the frame's edge, the middle
 -- row is centred on the frame's middle. A type can give a row a region of its own (statusIcons.topRow,
--- middleRow, bottomRow) whose edge or middle it uses instead. Party frames: all three follow the name bar
--- (the top row from the frame's left edge, over the level box and portrait), as the frame's own middle is
--- the stats bars' and its bottom edge has the buffs below it.
+-- middleRow, bottomRow) whose edge or middle it uses instead, and an icon a region of its own on a spot
+-- (ownRegion). The player and pet frames' top row starts at the name bar, past the portrait, while their raid
+-- target keeps the frame's top left corner over it (StartStatusIconTopRow). Party frames: all three follow the
+-- name bar (the top row from its left end, past the level box and portrait), as the frame's own middle is the
+-- stats bars' and its bottom edge has the buffs below it; their raid target's top left is the portrait's.
 
 local statusOrder = XPerl_StatusIcons
 local statusTextures = {
@@ -949,6 +951,18 @@ function UF:CreateStatusIcons()
 	icons.role:SetSize(ROLE_ICON_SIZE, ROLE_ICON_SIZE)
 	icons.combat:SetTexCoord(unpack(stateIconCoords.combat))
 	self.statusIcons = {layer = layer, icons = icons, want = {}, shown = {}, combatState = "combat", dirty = true}
+end
+
+-- StartStatusIconTopRow(region): the top row of status icons runs from region's left end to the frame's right
+-- side. The raid target keeps the frame's own top left corner (statusIcons.ownRegion).
+function UF:StartStatusIconTopRow(region)
+	local si = self.statusIcons
+	local row = CreateFrame("Frame", nil, si.layer)
+	row:SetPoint("TOPLEFT", region, "TOPLEFT", 0, 0)
+	row:SetPoint("TOPRIGHT", si.layer, "TOPRIGHT", 0, 0)
+	row:SetHeight(1)
+	si.topRow = row
+	si.ownRegion = {raidTarget = {TOPLEFT = si.layer}}
 end
 
 -- StatusIconSpots: the frame's status icon settings, {[icon key] = spot}
@@ -1050,38 +1064,61 @@ function UF:UpdateStatusIcons()
 	end
 end
 
--- PlaceStatusIcons: lines up the shown icons on their spots, STATUS_ICON_GAP apart whatever their sizes. Each
--- icon's left end is placed, its middle on the row's edge or middle.
-function UF:PlaceStatusIcons()
+-- OnSpot(si, spots, key, spot, region, row): whether key's icon shows on spot of region: the row's, or the
+-- region of its own the type gave it on that spot (statusIcons.ownRegion[key][spot])
+local function OnSpot(si, spots, key, spot, region, row)
+	local own = si.ownRegion
+	own = own and own[key]
+	return si.shown[key] and spots[key] == spot and ((own and own[spot]) or row) == region
+end
+
+-- LineUpStatusIcons(spot, region, row): lines up the shown icons on spot of region (OnSpot), STATUS_ICON_GAP
+-- apart whatever their sizes. Each icon's left end is placed, its middle on the region's edge or middle.
+function UF:LineUpStatusIcons(spot, region, row)
 	local si, spots = self.statusIcons, self:StatusIconSpots()
-	local layer, icons, shown = si.layer, si.icons, si.shown
-	local inset = self.statusIconInset or STATUS_ICON_INSET
-	for _, spot in ipairs(XPerl_StatusIconSpots) do
-		local width = -STATUS_ICON_GAP
-		for i = 1, #statusOrder do
-			local key = statusOrder[i]
-			if (shown[key] and spots[key] == spot) then
-				width = width + icons[key]:GetWidth() + STATUS_ICON_GAP
-			end
+	local icons = si.icons
+	local width = -STATUS_ICON_GAP
+	for i = 1, #statusOrder do
+		local key = statusOrder[i]
+		if (OnSpot(si, spots, key, spot, region, row)) then
+			width = width + icons[key]:GetWidth() + STATUS_ICON_GAP
 		end
-		if (width > 0) then
-			local relative = si[spotRow[spot]] or layer
-			local align = spotAlign[spot]
-			local x
-			if (align == "LEFT") then
-				x = inset
-			elseif (align == "RIGHT") then
-				x = -inset - width
-			else
-				x = -width / 2
-			end
-			for i = 1, #statusOrder do
-				local key = statusOrder[i]
-				if (shown[key] and spots[key] == spot) then
-					local icon = icons[key]
-					icon:ClearAllPoints()
-					icon:SetPoint("LEFT", relative, spot, x, 0)
-					x = x + icon:GetWidth() + STATUS_ICON_GAP
+	end
+	if (width <= 0) then
+		return
+	end
+	local align = spotAlign[spot]
+	local x
+	if (align == "LEFT") then
+		x = self.statusIconInset or STATUS_ICON_INSET
+	elseif (align == "RIGHT") then
+		x = -(self.statusIconInset or STATUS_ICON_INSET) - width
+	else
+		x = -width / 2
+	end
+	for i = 1, #statusOrder do
+		local key = statusOrder[i]
+		if (OnSpot(si, spots, key, spot, region, row)) then
+			local icon = icons[key]
+			icon:ClearAllPoints()
+			icon:SetPoint("LEFT", region, spot, x, 0)
+			x = x + icon:GetWidth() + STATUS_ICON_GAP
+		end
+	end
+end
+
+-- PlaceStatusIcons: lines up the shown icons on their spots, apart on each region a spot has (the row's, and
+-- those of icons with a region of their own there)
+function UF:PlaceStatusIcons()
+	local si = self.statusIcons
+	for _, spot in ipairs(XPerl_StatusIconSpots) do
+		local row = si[spotRow[spot]] or si.layer
+		self:LineUpStatusIcons(spot, row, row)
+		if (si.ownRegion) then
+			for _, regions in pairs(si.ownRegion) do
+				local region = regions[spot]
+				if (region and region ~= row) then
+					self:LineUpStatusIcons(spot, region, row)
 				end
 			end
 		end

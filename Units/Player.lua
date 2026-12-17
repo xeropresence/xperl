@@ -97,6 +97,10 @@ function P:InitType()
 	nf.pvpIcon:ClearAllPoints()
 	nf.pvpIcon:SetPoint("TOPLEFT", nf, "TOPLEFT", -4, 1)
 
+	-- The status icons of the top left line up from the name bar, not over the portrait; the raid target keeps
+	-- the portrait's corner
+	self:StartStatusIconTopRow(nf)
+
 	if (playerClass == "DEATHKNIGHT") then
 		self:InitDeathKnight()
 	elseif (classBar) then

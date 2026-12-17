@@ -383,9 +383,13 @@ function P:InitType()
 	-- Known to the header only now: every unit it assigns goes through the wrapped script
 	self:GetParent():SetAttribute("child"..self:GetID(), self)
 
-	-- Top row status icons (the combat icon's default spot is TOPRIGHT) stay on the name bar: it only grows
-	-- by half the extra width, so the frame's own corner would leave them over the target frame
-	self.statusIcons.topRow = CreateFrame("Frame", nil, self.statusIcons.layer)
+	-- The top row of status icons is the name bar's (ApplyTypeSettings): the group and role icons line up from
+	-- its left end, past the level box and portrait, and the combat icon's default spot (TOPRIGHT) is its right
+	-- end, as the bar only grows by half the extra width and the frame's own corner would leave it over the
+	-- target frame. The raid target's top left is the portrait's while there is one.
+	local si = self.statusIcons
+	si.topRow = CreateFrame("Frame", nil, si.layer)
+	si.portraitRegion = {raidTarget = {TOPLEFT = self.portraitFrame}}
 end
 
 -- SetUnit: the header gave the frame another unit; its target and pet follow
@@ -518,16 +522,17 @@ function P:ApplyTypeSettings()
 	self.phasingIcon:ClearAllPoints()
 	self.phasingIcon:SetPoint(M("BOTTOMLEFT", flip), nf, M("BOTTOMRIGHT", flip), 0, 2)
 
-	-- Without the name bar the stats bars make the top edge, across the whole frame, and the middle and
-	-- bottom rows are back on the frame's
+	-- Without the name bar the stats bars make the top edge, so the top row runs on to the frame's side, and
+	-- the middle and bottom rows are back on the frame's
 	local si = self.statusIcons
 	local row = si.topRow
 	row:ClearAllPoints()
-	row:SetPoint(M("TOPLEFT", flip), self, M("TOPLEFT", flip), 0, 0)
+	row:SetPoint(M("TOPLEFT", flip), nf, M("TOPLEFT", flip), 0, 0)
 	row:SetPoint(M("TOPRIGHT", flip), c.name and nf or self, M("TOPRIGHT", flip), 0, 0)
 	row:SetHeight(1)
 	si.middleRow = c.name and nf or nil
 	si.bottomRow = si.middleRow
+	si.ownRegion = c.portrait and si.portraitRegion or nil
 
 	local tf = self.targetFrame
 	tf:ClearAllPoints()

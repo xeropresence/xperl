@@ -656,15 +656,16 @@ function XPerl_ValidateSettings()
 		completeIcons(conf.party.target, "partytarget")
 	end
 
-	-- The party frames' raid target icon moved from the top left, where it covered the role icon, to the right
-	-- end of the name bar. Settings from before hold the old default and follow once; the mark keeps a later
-	-- choice of the top left.
+	-- The party frames' raid target icon sits on the portrait's top left (its top left spot there) by default.
+	-- It was on the right end of the name bar before (settings with the raidTargetMoved mark), and on the top
+	-- left before that. Settings holding the right end default follow once; the mark keeps a later choice.
 	local party = conf.party
-	if (party and not party.raidTargetMoved) then
-		party.raidTargetMoved = 1
-		if (party.icons.raidTarget == "TOPLEFT") then
-			party.icons.raidTarget = "RIGHT"
+	if (party and not party.raidTargetOnPortrait) then
+		party.raidTargetOnPortrait = 1
+		if (party.raidTargetMoved and party.icons.raidTarget == "RIGHT") then
+			party.icons.raidTarget = "TOPLEFT"
 		end
+		party.raidTargetMoved = nil
 	end
 
 	-- The raid frames' group icons moved from the left side to the top left and the combat icon to the top right
@@ -682,6 +683,24 @@ function XPerl_ValidateSettings()
 		end
 		if (icons.combat == "RIGHT" or icons.combat == "TOPLEFT") then
 			icons.combat = "TOPRIGHT"
+		end
+	end
+
+	-- The group icons and the role icon line up from the left end of the name bar by default, where they were
+	-- centred on the top edge (the raid frames' group icons were on the top left already). Settings from before
+	-- hold the old default and follow once; the mark keeps a later choice.
+	if (not conf.groupIconsLeft) then
+		conf.groupIconsLeft = 1
+		for _, section in ipairs(XPerl_StatusIconSections) do
+			local set = conf[section]
+			if (set and section ~= "raid") then
+				local defaults = XPerl_DefaultStatusIcons(section)
+				for _, key in ipairs({"leader", "assistant", "masterLooter", "mainAssist", "mainTank", "role"}) do
+					if (set.icons[key] == "TOP" and defaults[key] == "TOPLEFT") then
+						set.icons[key] = "TOPLEFT"
+					end
+				end
+			end
 		end
 	end
 

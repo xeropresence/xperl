@@ -2493,6 +2493,7 @@ local function XPerl_Global_ConfigDefault(default)
 	default.optionsColour	= {r = 0.7, g = 0.2, b = 0.2}	-- 1.8.3
 	default.showAFK		= 1				-- 2.2.4
 	default.xperlOldroleicons = 1
+	default.groupIconsLeft	= 1				-- the group and role icons hold today's default spots (XPerl_ValidateSettings)
 
 	default.minimap = {
 		pos		= 186,
@@ -2637,7 +2638,7 @@ local function XPerl_Party_ConfigDefault(default)
 		enable			= 1,
 		healPrediction	= 1,
 		icons			= XPerl_DefaultStatusIcons("party"),
-		raidTargetMoved	= 1,			-- these icons hold today's default raid target spot (XPerl_ValidateSettings)
+		raidTargetOnPortrait = 1,		-- these icons hold today's default raid target spot (XPerl_ValidateSettings)
 		castBar = {
 			enable		= 1,
 		},
