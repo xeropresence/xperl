@@ -1784,11 +1784,15 @@
 					XPerl_Options_InCombatChange(true)
 				elseif (event == "PLAYER_REGEN_ENABLED") then
 					XPerl_Options_InCombatChange(false)
+				elseif (event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED") then
+					XPerl_Options_FitScreen()
 				end
 			</OnEvent>
 			<OnShow>
 				self:RegisterEvent("PLAYER_REGEN_ENABLED")
 				self:RegisterEvent("PLAYER_REGEN_DISABLED")
+				self:RegisterEvent("UI_SCALE_CHANGED")
+				self:RegisterEvent("DISPLAY_SIZE_CHANGED")
 				XPerl_Options_InCombatChange(UnitAffectingCombat("player"))
 
 				if (not self.initDone) then
@@ -1854,10 +1858,11 @@
 					XPerl_OptionsAnchor:SetWidth(width)
 					XPerl_OptionsAnchor:SetHeight(self:GetHeight())
 
-					XPerl_RegisterScalableFrame(self, XPerl_OptionsAnchor, 0.5, 1.2)
+					XPerl_Options_SetupScale()
 
 					self.initDone = true
 				end
+				XPerl_Options_FitScreen()
 
 				--if (XPerlDB.colour.gradient.enable) then
 				--	XPerl_Options_OptionsColour:Hide()
@@ -1870,6 +1875,8 @@
 			<OnHide>
 				self:UnregisterEvent("PLAYER_REGEN_ENABLED")
 				self:UnregisterEvent("PLAYER_REGEN_DISABLED")
+				self:UnregisterEvent("UI_SCALE_CHANGED")
+				self:UnregisterEvent("DISPLAY_SIZE_CHANGED")
 				XPerl_OptionsAnchor:StopMovingOrSizing()
 			</OnHide>
 			<OnUpdate>

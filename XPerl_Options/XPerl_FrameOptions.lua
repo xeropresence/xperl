@@ -287,6 +287,42 @@ function XPerl_Options_OnUpdate(self,arg1)
 	end
 end
 
+-- The options window's scale: the range its corner can pick, and the room kept free around the window when it
+-- has to shrink to fit the screen
+local OPTIONS_MIN_SCALE, OPTIONS_MAX_SCALE = 0.5, 1.2
+local OPTIONS_SCREEN_GAP = 20
+
+-- CornerScaleChanged
+-- Keeps the scale picked with the window's corner apart from the one shown, which can be smaller to fit the screen
+local function CornerScaleChanged(corner, scale)
+	corner.chosenScale = scale
+end
+
+-- XPerl_Options_SetupScale
+-- Gives the window its scaling corner. Called once, when the window first opens and its size is known.
+function XPerl_Options_SetupScale()
+	XPerl_RegisterScalableFrame(XPerl_Options, XPerl_OptionsAnchor, OPTIONS_MIN_SCALE, OPTIONS_MAX_SCALE)
+	XPerl_Options.corner.onScaleChanged = CornerScaleChanged
+end
+
+-- XPerl_Options_FitScreen
+-- Shows the window at the scale picked with its corner (100% until one is), or smaller where that wouldn't fit
+-- on the screen, as at a high UI scale; nor can the corner make it larger than fits. Runs when the window opens
+-- and when the UI scale or the game window's size changes while it is open. The window hangs from its anchor's
+-- top left, so the anchor takes the window's size on screen to keep the two together.
+function XPerl_Options_FitScreen()
+	local frame = XPerl_Options
+	local corner = frame.corner
+	local width, height = frame:GetWidth(), frame:GetHeight()
+	local fit = min((UIParent:GetWidth() - OPTIONS_SCREEN_GAP) / width,
+		(UIParent:GetHeight() - OPTIONS_SCREEN_GAP) / height)
+
+	corner.maxScale = min(OPTIONS_MAX_SCALE, fit)
+	local scale = min(corner.chosenScale or 1, corner.maxScale)
+	frame:SetScale(scale)
+	XPerl_OptionsAnchor:SetSize(width * scale, height * scale)
+end
+
 local Sliders = {}
 local showingSaved	-- set while a scale slider is moved to the saved scale; that move must not save anything
 

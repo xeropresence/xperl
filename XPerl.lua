@@ -1031,12 +1031,18 @@ function XPerl_Toggle()
 end
 
 -- XPerl_UnlockFrames
--- Opens the options window; while it is open frames can be dragged and show their placeholders
--- (the preview callbacks given to XPerl_EditMode_Register)
+-- Opens the options window in the middle of the screen; while it is open frames can be dragged and show their
+-- placeholders (the preview callbacks given to XPerl_EditMode_Register)
 function XPerl_UnlockFrames()
 	XPerlLocked = 0
 
 	if (XPerl_Options) then
+		-- Centred here, not in the window's OnShow, which also runs when the window is hidden and shown again to
+		-- refresh it; a window still fading out is reopened where it is
+		if (not XPerl_Options:IsShown()) then
+			XPerl_OptionsAnchor:ClearAllPoints()
+			XPerl_OptionsAnchor:SetPoint("CENTER")
+		end
 		XPerl_Options:Show()
 		XPerl_Options:SetAlpha(0)
 		XPerl_Options.Fading = "in"

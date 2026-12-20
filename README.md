@@ -184,7 +184,9 @@ so the target frame's counter shows "?" for other targets there.
   drag them. Each frame type has a tab, boss and arena frames included; the Player,
   Party and Raid alignment section on the left shows on the tabs of those frames, and on
   the Boss and Arena tabs it has their scale, width and spacing. The
-  button above Frame Layout opens the game's settings on the selected tab's page.
+  button above Frame Layout opens the game's settings on the selected tab's page. The
+  window opens in the middle of the screen, and on a screen too small for it, as at a
+  high UI scale, it shrinks to fit.
   Right-click the minimap button for quick raid toggles. If you use a
   LibDataBroker display, X-Perl also adds a launcher to it.
 - **Game settings:** Esc → Options → AddOns → X-Perl UnitFrames has the global settings
