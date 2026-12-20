@@ -32,20 +32,14 @@ function XPerl_Options_SetupFunc(self)
 end
 
 -- XPerl_Options_ShowAlignment(frame)
--- The alignment section beside the tabs: that of the "player", "party" or "raid" frames, or none. A tab shows
--- its frames' (the tab frame's SelectTab), as does pointing at one of those frames (XPerl_Options_OnUpdate).
+-- The alignment section beside the tabs: that of the "player", "party", "raid", "boss" or "arena" frames, or
+-- none. Only the selected tab sets it (the tab frame's SelectTab), so it always goes with that tab.
 function XPerl_Options_ShowAlignment(frame)
 	XPerl_Options_Player:SetShown(frame == "player")
 	XPerl_Options_Party:SetShown(frame == "party")
 	XPerl_Options_Raid:SetShown(frame == "raid")
 	XPerl_Options_Boss:SetShown(frame == "boss")
 	XPerl_Options_Arena:SetShown(frame == "arena")
-end
-
--- XPerl_OptionsFrame_SelectFrame
-function XPerl_OptionsFrame_SelectFrame(frame)
-	XPerl_Options:Show()
-	XPerl_Options_ShowAlignment(frame)
 end
 
 -- XPerl_Options_Button_*
@@ -267,6 +261,7 @@ function XPerl_Options_CheckRadio(self,buttons)
 end
 
 -- XPerl_Options_OnUpdate
+-- Fades the window in or out (XPerl_UnlockFrames, XPerl_LockFrames)
 function XPerl_Options_OnUpdate(self,arg1)
 
 	if (self.Fading) then
@@ -288,24 +283,6 @@ function XPerl_Options_OnUpdate(self,arg1)
 			self:Hide()
 		elseif (alpha == 1) then
 	                self.Fading = nil
-		end
-	else
-		local f = GetMouseFoci()[1]
-		if (f) then
-			local n = f:GetName()
-			if (n) then
-				if (strfind(n, "XPerl_Player") or strfind(n, "XPerl_Target") or strfind(n, "XPerl_Focus")) then
-					XPerl_OptionsFrame_SelectFrame("player")
-				elseif (strfind(strlower(n), "xperl_party")) then
-					XPerl_OptionsFrame_SelectFrame("party")
-				elseif (strfind(n, "XPerl_Raid")) then
-					XPerl_OptionsFrame_SelectFrame("raid")
-				elseif (strfind(n, "XPerl_Boss")) then
-					XPerl_OptionsFrame_SelectFrame("boss")
-				elseif (strfind(n, "XPerl_Arena")) then
-					XPerl_OptionsFrame_SelectFrame("arena")
-				end
-			end
 		end
 	end
 end
