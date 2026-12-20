@@ -101,6 +101,9 @@ One download covers both clients; each client loads its own TOC.
   settings, are carried over so the frames look as before.
 - "Only Mine" limits a row to the auras you cast, whoever the unit is: on the player, pet,
   party and raid frames too, and on a friend or an enemy alike.
+- An enemy's buffs that you or someone in your group can purge or steal (Purge, Dispel
+  Magic, Spellsteal and the like) come right after your own, with a turning glow.
+  "Big Purgeable Buffs" (target, boss and arena frames) draws them double size.
 - The cooldown indicator and the countdown are set for buffs and for debuffs separately,
   for every frame (Options → Auras → "All Frames").
 - "Countdown" shows bare seconds on aura icons, with tenths in the final second;
@@ -112,7 +115,7 @@ One download covers both clients; each client loads its own TOC.
   GODMODE on Retail, `/reload` after switching "Timer Add-on" off, or the game's numbers
   stay on beside X-Perl's. The original OmniCC doesn't work on Retail since 12.0.
 - The stack count and countdown text grow with the icon: the row's icon size sets them,
-  and icons drawn double size ("Big Own", "Big Stealable Buffs") get double size text.
+  and icons drawn double size ("Big Own", "Big Purgeable Buffs") get double size text.
 - For a unit out of sight (in another zone, or beyond your view range) the game can't
   tell who cast an aura, so its auras aren't split into yours and everybody else's: each
   shows once at normal size, and a row set to show only your own auras stays empty.

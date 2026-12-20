@@ -248,7 +248,7 @@
 					</Anchors>
 					<TexCoords left="0.296875" right="0.5703125" top="0" bottom="0.515625"/>
 				</Texture>
-				<Texture parentKey="Steal" hidden="true">
+				<Texture parentKey="Steal" file="Interface\Addons\XPerl\Images\StealMe" hidden="true">
 					<Anchors>
 						<Anchor point="TOPLEFT" x="-2" y="2"/>
 						<Anchor point="BOTTOMRIGHT" x="2" y="-2"/>

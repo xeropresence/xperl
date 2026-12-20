@@ -1772,7 +1772,6 @@ end
 
 local AURA_ICON = 32
 local AURA_ICON_CROP = 0.078125
-local StealAsset = {asset = "Interface\\Addons\\XPerl\\Images\\StealMe"}
 -- Buffs some classes' talents leave on the targets of their critical heals. Nobody casts them, so the castable
 -- test (the RAID filter: auras the player can apply) isn't relied on for them: with castable-only on they get
 -- groups of their own and the other groups leave them out, so they show once, whoever's heal set them off.
@@ -1790,16 +1789,17 @@ local CastableProcIDsByClass = {
 }
 local CastableProcIDs = CastableProcIDsByClass[select(2, UnitClass("player"))]
 
--- Group keys per row, in display order. Buffs others cast are split by whether we can spellsteal them, so
--- those can sit with our own (and be drawn big with conf.buffs.bigStealable). The proc groups (CastableProcIDs)
--- only exist for classes with procs, and are styled as the group AuraProcGroupStyle names.
+-- Group keys per row, in display order. Buffs others cast are split by whether we or someone in our group can
+-- purge or spellsteal them (the RAID_PLAYER_DISPELLABLE filter, Auras_ApplyFilters), so those sit with our own,
+-- wear the turning steal glow and are drawn big with conf.buffs.bigStealable. The aura's isStealable flag isn't
+-- used: it is documented as Spellsteal only. The proc groups (CastableProcIDs) only exist for classes with
+-- procs, and are styled as the group AuraProcGroupStyle names.
 local AuraGroupKeys = {buffs = {"mine", "mineProc", "steal", "otherProc", "other"}, debuffs = {"mine", "other"}}
 local AuraSingleGroupKeys = {buffs = {"all", "allProc"}, debuffs = {"all"}}
 local AuraProcGroupStyle = {mineProc = "mine", otherProc = "other", allProc = "all"}
 local AuraProcCandidates = {includeSpellIDs = CastableProcIDs}
 local AuraGroupCandidates = {
-	buffs = {steal = {isStealable = true}, other = {isStealable = false},
-		mineProc = AuraProcCandidates, otherProc = AuraProcCandidates, allProc = AuraProcCandidates},
+	buffs = {mineProc = AuraProcCandidates, otherProc = AuraProcCandidates, allProc = AuraProcCandidates},
 	debuffs = {},
 }
 
@@ -1923,9 +1923,11 @@ local function AuraButton_Style(button, style)
 	end
 end
 
--- AuraButton_Init
--- Runs once per icon as the container creates it, before the client locks the icon away from add-on code
-local function AuraButton_Init(button, kind, style, setup)
+-- AuraButton_Init(button, kind, style, setup, steal)
+-- Runs once per icon as the container creates it, before the client locks the icon away from add-on code.
+-- steal: the icon is in the steal group (buffs that can be purged or stolen) and wears the steal glow, which
+-- turns while the icon shows, as it did before 12.0.
+local function AuraButton_Init(button, kind, style, setup, steal)
 	local textLevel = button.CooldownHolder.Cooldown:GetFrameLevel() + 1
 	button.TextHolder:SetFrameLevel(textLevel)
 	button.CountdownHolder:SetFrameLevel(textLevel)
@@ -1940,18 +1942,19 @@ local function AuraButton_Init(button, kind, style, setup)
 			showWithoutDispelType = true,
 			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
 		})
-	else
-		button:AddDispelTypeTexture(button.Steal, {
-			showWhenHarmful = false,
-			showWhenHelpful = true,
-			showWithoutDispelType = true,
-			stealableFilter = Enum.CustomAuraButtonDispelTypeStealableFilter.Stealable,
-			style = Enum.CustomAuraButtonDispelTypeTextureStyle.CustomAsset,
-			customDispelAssetMap = {Magic = StealAsset, None = StealAsset},
-		})
-		if (setup.cancel) then
-			button:SetCancelAuraButtons("RightButtonUp")
-		end
+	elseif (setup.cancel) then
+		button:SetCancelAuraButtons("RightButtonUp")
+	end
+
+	if (steal) then
+		local glow = button.Steal
+		glow:Show()
+		local turn = glow:CreateAnimationGroup()
+		turn:SetLooping("REPEAT")
+		local rotation = turn:CreateAnimation("Rotation")
+		rotation:SetDegrees(-360)
+		rotation:SetDuration(4)
+		button:AddAuraShownAnimation(turn)
 	end
 
 	if (setup.crop) then
@@ -1972,7 +1975,7 @@ local function Auras_CreateContainer(holder, kind, setup)
 			styles[key] = style
 			container:AddAuraGroup(key, (kind == "buffs") and "HELPFUL" or "HARMFUL", {
 				templateNames = {"XPerl_AuraButtonTemplate"},
-				initializeFrame = function(button) AuraButton_Init(button, kind, style, setup) end,
+				initializeFrame = function(button) AuraButton_Init(button, kind, style, setup, key == "steal") end,
 				candidateFilters = AuraGroupCandidates[kind][key],
 				layout = {elementSpacing = (kind == "debuffs") and 2 or 1, lineSpacing = 1, layoutIndex = i},
 			})
@@ -2103,8 +2106,9 @@ end
 -- Auras_ApplyFilters
 -- Filters and limits that depend on the unit: whether it's hostile, and whether it's out of sight. Out of
 -- sight the own auras group stays empty and the others' groups drop the !PLAYER filter, so every aura shows
--- once at normal size (and none with own-only on, as none can be told to be ours). The proc groups only show
--- with castable-only on, and then the other buff groups leave CastableProcIDs out.
+-- once at normal size (and none with own-only on, as none can be told to be ours). Others' buffs go to the
+-- steal group when we or someone in our group can purge or steal them, to the other group when not. The proc
+-- groups only show with castable-only on, and then the other buff groups leave CastableProcIDs out.
 local function Auras_ApplyFilters(self)
 	local auras = self.auras
 	local opts = auras.opts
@@ -2117,8 +2121,10 @@ local function Auras_ApplyFilters(self)
 		if (row.enable) then
 			local container = auras[kind]
 			local base, raid, onlyMine
+			local purgeable, notPurgeable = "", ""
 			if (kind == "buffs") then
 				base, raid, onlyMine = "HELPFUL", Auras_On(row.castable), row.onlyMine
+				purgeable, notPurgeable = "|RAID_PLAYER_DISPELLABLE", "|!RAID_PLAYER_DISPELLABLE"
 			else
 				-- Curable-only applies to friendly units
 				base, raid, onlyMine = "HARMFUL", Auras_On(row.curable) and not hostile, row.onlyMine
@@ -2155,13 +2161,13 @@ local function Auras_ApplyFilters(self)
 					container:SetAuraGroupFilterString(key, base.."|PLAYER")
 					container:SetAuraGroupMaxFrameCount(key, outOfSight and 0 or procCount)
 				elseif (key == "steal") then
-					container:SetAuraGroupFilterString(key, base..others..suffix)
+					container:SetAuraGroupFilterString(key, base..others..purgeable..suffix)
 					container:SetAuraGroupMaxFrameCount(key, onlyMine and 0 or maxCount)
 				elseif (key == "otherProc") then
 					container:SetAuraGroupFilterString(key, base..others)
 					container:SetAuraGroupMaxFrameCount(key, onlyMine and 0 or procCount)
 				else
-					container:SetAuraGroupFilterString(key, base..others..suffix)
+					container:SetAuraGroupFilterString(key, base..others..notPurgeable..suffix)
 					container:SetAuraGroupMaxFrameCount(key, onlyMine and 0 or maxCount)
 				end
 
@@ -2251,7 +2257,7 @@ end
 --	buffs, debuffs	the two rows, each with its own settings:
 --		enable, size
 --		big		own auras double size
---		bigStealable	buffs we can spellsteal double size
+--		bigStealable	others' buffs we or our group can purge or steal double size
 --		castable (buffs), curable (debuffs), onlyMine	filters
 --		lineWidth	wrap width in the unit frame's pixels (nil: one line)
 --		rows		row limit of a wrapped row (1 keeps it on one unwrapped line)
