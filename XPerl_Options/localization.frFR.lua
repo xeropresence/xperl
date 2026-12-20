@@ -162,6 +162,8 @@ if (GetLocale() == "frFR") then
         XPERL_CONF_AURA_COUNTDOWNSTART_DESC		= "Nombre de secondes restantes \195\160 partir duquel le compte \195\160 rebours s'affiche"
         XPERL_CONF_AURA_COUNTDOWNEXTERNAL		= "Addon de chrono"
         XPERL_CONF_AURA_COUNTDOWNEXTERNAL_DESC		= "Laisse le compte \195\160 rebours \195\160 un addon de texte de recharge comme tullaCTC ou OmniCC GODMODE : les ic\195\180nes affichent les chiffres de recharge du jeu, mis en forme par cet addon, au lieu du compte \195\160 rebours de X-Perl. Le d\195\169but du compte \195\160 rebours ne s'applique alors plus"
+        XPERL_CONF_AURA_PURGEGLOW			= "Halo des buffs dissipables"
+        XPERL_CONF_AURA_PURGEGLOW_DESC		= "Affiche un halo tournant autour des buffs des ennemis que vous ou votre groupe pouvez dissiper ou voler"
         XPERL_CONF_BUFFIGNORESEASONAL			= "Ignorer les debuffs saisonniers"
         XPERL_CONF_BUFFIGNORESEASONAL_DESC		= "Masque les debuffs saisonniers des cadres (Gui, Orgrimmar vaincue, Ador\195\169, etc.)"
         XPERL_CONF_FADINGTOOLTIP			= "Fondu des d\195\169scriptifs"

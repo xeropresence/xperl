@@ -2522,6 +2522,7 @@ local function XPerl_Global_ConfigDefault(default)
 --		countdownAny	= nil,
 --		countdownExternal = nil,
 		countdownStart	= 20,			-- 2.2.2
+		purgeGlow	= 1,			-- turning glow on enemy buffs that can be purged or stolen
 	}
 	default.debuffs = {
 		cooldown	= 1,

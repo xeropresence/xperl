@@ -784,14 +784,17 @@ function specs.global(s)
 		XPerl_MinimapButton_Frame:SetShown(XPerlDB.minimap.enable and true or false)
 	end
 
-	-- Timers on the aura icons of every frame: the same settings for the buff rows and for the debuff rows
+	-- Timers on the aura icons of every frame: the same settings for the buff rows and for the debuff rows. The
+	-- purgeable buffs' glow and the seasonal debuff filter go with them.
 	for _, kind in ipairs({"buffs", "debuffs"}) do
 		local heading = (kind == "buffs") and "XPERL_SETTINGS_GROUP_BUFFTIMERS" or "XPERL_SETTINGS_GROUP_DEBUFFTIMERS"
 		s:Group(heading)
 		for _, field in ipairs({"cooldown", "cooldownAny", "countdown", "countdownAny", "countdownExternal", "countdownStart"}) do
 			s:Aura(kind, field, heading)
 		end
-		if (kind == "debuffs") then
+		if (kind == "buffs") then
+			s:Aura(kind, "purgeGlow", heading)
+		else
 			s:Aura(kind, "ignoreSeasonal", heading, "XPERL_CONF_BUFFIGNORESEASONAL")
 		end
 	end

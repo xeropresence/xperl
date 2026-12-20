@@ -102,8 +102,10 @@ One download covers both clients; each client loads its own TOC.
 - "Only Mine" limits a row to the auras you cast, whoever the unit is: on the player, pet,
   party and raid frames too, and on a friend or an enemy alike.
 - An enemy's buffs that you or someone in your group can purge or steal (Purge, Dispel
-  Magic, Spellsteal and the like) come right after your own, with a turning glow.
-  "Big Purgeable Buffs" (target, boss and arena frames) draws them double size.
+  Magic, Spellsteal and the like) come right after your own, with a turning glow that
+  "Purgeable Glow" (Options → Auras → "All Frames") switches off. "Big Purgeable Buffs"
+  (target, boss and arena frames) draws them double size. A friendly unit's buffs get none
+  of this.
 - The cooldown indicator and the countdown are set for buffs and for debuffs separately,
   for every frame (Options → Auras → "All Frames").
 - "Countdown" shows bare seconds on aura icons, with tenths in the final second;
