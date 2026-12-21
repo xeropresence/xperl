@@ -2522,7 +2522,7 @@ local function XPerl_Global_ConfigDefault(default)
 --		countdownAny	= nil,
 --		countdownExternal = nil,
 		countdownStart	= 20,			-- 2.2.2
-		purgeGlow	= 1,			-- turning glow on enemy buffs that can be purged or stolen
+--		purgeGlow	= nil,			-- turning glow on enemy buffs that can be purged or stolen
 	}
 	default.debuffs = {
 		cooldown	= 1,
@@ -2570,7 +2570,8 @@ local function XPerl_Global_ConfigDefault(default)
 		AGGRO			= 1,
 		DEBUFF			= 1,
 		curable			= 1,
-		debuffStyle		= "border",	-- "border", "background" or "both"
+		debuffStyle		= "both",	-- "border", "background" or "both"
+		debuffStyleBoth		= 1,		-- the style holds today's default (XPerl_ValidateSettings)
 		HOT			= 1,
 		sparkles		= 1,		-- the HoT as a timer bar instead of a border
 		extraSparkles		= false,	-- a burst of sparkles for a new HoT

@@ -102,8 +102,8 @@ One download covers both clients; each client loads its own TOC.
 - "Only Mine" limits a row to the auras you cast, whoever the unit is: on the player, pet,
   party and raid frames too, and on a friend or an enemy alike.
 - An enemy's buffs that you or someone in your group can purge or steal (Purge, Dispel
-  Magic, Spellsteal and the like) come right after your own, with a turning glow that
-  "Purgeable Glow" (Options → Auras → "All Frames") switches off. "Big Purgeable Buffs"
+  Magic, Spellsteal and the like) come right after your own. "Purgeable Glow" (Options →
+  Auras → "All Frames") gives them a turning glow. "Big Purgeable Buffs"
   (target, boss and arena frames) draws them double size. A friendly unit's buffs get none
   of this.
 - The cooldown indicator and the countdown are set for buffs and for debuffs separately,
@@ -133,8 +133,8 @@ One download covers both clients; each client loads its own TOC.
   Disease or Poison debuff ("Debuffs", with "Only Curable" for debuffs you can cure;
   Options → Global). The debuff highlight is an outline (Border), a tint of the frame's
   background (Background, as older X-Perl versions did; the portrait isn't tinted), or
-  both. The outline's colour adds to the aggro and target colours. `/xperl debuffs`
-  previews it on every frame.
+  both (the default). The outline's colour adds to the aggro and target colours.
+  `/xperl debuffs` previews it on every frame.
 - HoT highlights (Options → Global → Status Highlighting): your own HoTs give a unit a
   timer bar along the top of its health bar ("Sparkles"), or a blue outline without
   Sparkles. Only heal over time spells count (Rejuvenation, Renew, Riptide, Renewing Mist,

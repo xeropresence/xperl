@@ -619,7 +619,9 @@ function XPerl_ValidateSettings()
 	end
 
 	-- The debuff status highlight came back, on by default with "Only Curable"; switching either off stores false.
-	-- Its style (border, background or both) came after it, as a border for settings from before then.
+	-- Its style (border, background or both) came after it, with the border as its default until 4.10.3; it is
+	-- both now. Settings from before hold the border (or no style, from before the style) and follow once; the
+	-- mark keeps a later choice.
 	local highlight = conf.highlight
 	if (highlight) then
 		if (highlight.DEBUFF == nil) then
@@ -628,8 +630,11 @@ function XPerl_ValidateSettings()
 		if (highlight.curable == nil) then
 			highlight.curable = 1
 		end
-		if (highlight.debuffStyle ~= "background" and highlight.debuffStyle ~= "both") then
-			highlight.debuffStyle = "border"
+		if (not highlight.debuffStyleBoth) then
+			highlight.debuffStyleBoth = 1
+			if (highlight.debuffStyle ~= "background") then
+				highlight.debuffStyle = "both"
+			end
 		end
 	end
 
