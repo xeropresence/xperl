@@ -241,12 +241,14 @@
 				<Texture parentKey="Icon" setAllPoints="true"/>
 			</Layer>
 			<Layer level="OVERLAY">
+				<!-- The ring art starts at pixel 39 of 128. Blizzard's own left="0.296875" (38) takes in the clear
+				     column before it, which bares the icon's silver left edge beside the ring, double size icons most. -->
 				<Texture parentKey="Border" file="Interface\Buttons\UI-Debuff-Overlays" hidden="true">
 					<Anchors>
 						<Anchor point="TOPLEFT" x="-1" y="1"/>
 						<Anchor point="BOTTOMRIGHT"/>
 					</Anchors>
-					<TexCoords left="0.296875" right="0.5703125" top="0" bottom="0.515625"/>
+					<TexCoords left="0.3046875" right="0.5703125" top="0" bottom="0.515625"/>
 				</Texture>
 				<Texture parentKey="Steal" file="Interface\Addons\XPerl\Images\StealMe" hidden="true">
 					<Anchors>
